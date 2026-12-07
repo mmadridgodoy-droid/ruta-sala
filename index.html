@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apps de Sala</title>
+<style>
+/* VOICE: portada de herramientas, simple
+   IDEA: el tablero de llaves del supervisor: una llave por app
+   PICTURE: tres botones grandes, uno por app
+   COLOUR and TYPE: tinta #10223a, cielo #4fb3e8, naranjo #ff7a1a; fuentes del sistema
+   LAYOUT: una columna para el celular */
+:root{color-scheme:light dark;--bg:light-dark(#eef4f8,#0b1726);--card:light-dark(#fff,#13243a);--ink:light-dark(#10223a,#e8f0f7);--mut:light-dark(#5b6b7d,#93a6ba);--line:light-dark(#d7e2ea,#22374f);--acc:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif}
+header{background:light-dark(#10223a,#12304d);color:#e8f0f7;padding:24px max(5vw,18px) 22px}
+h1{margin:0;font-size:clamp(28px,7vw,38px);line-height:1.1}header p{margin:4px 0 0;opacity:.8;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:18px max(5vw,18px) 40px;display:grid;gap:12px}
+a.app{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-items:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-left:8px solid var(--c);border-radius:16px;padding:18px;min-height:96px}
+a.app:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ic{grid-row:span 2;width:56px;height:56px;border-radius:14px;background:var(--c);display:grid;place-items:center}
+.ic svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+a.app b{font-size:20px;line-height:1.2}a.app span{font-size:14px;color:var(--mut)}
+.cfg{font-size:14px;color:var(--mut)}
+.cfg summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1;font:16px system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+button{border:0;background:var(--acc);color:#fff;font:600 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;cursor:pointer}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+</style>
+</head>
+<body>
+<header><h1>Apps de Sala</h1><p>Elige la herramienta. Tus archivos se cargan y quedan solo en este equipo.</p></header>
+<main>
+  <a class="app" href="ruta-sala.html" style="--c:#ff7a1a">
+    <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="19" cy="17" r="3"/></svg></span>
+    <b>Ruta de Sala</b><span>Alertas de quiebre, venta cero y stock bajo, tareas por sala, escaneo y exhibiciones.</span></a>
+  <a class="app" href="escaner-prueba.html" style="--c:#1f8fd1">
+    <span class="ic"><svg viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></span>
+    <b>Escáner de prueba</b><span>Busca productos del archivo de stock con la cámara y mide la efectividad.</span></a>
+  <a class="app" id="vsr" href="#" style="--c:#22a06b">
+    <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>
+    <b>Escáner VSR</b><span id="vsrTxt">La app de auditoría que ya usas.</span></a>
+  <details class="cfg" id="cfg"><summary>Configurar el link del Escáner VSR</summary>
+    <div class="row"><input id="link" type="url" placeholder="https://tu-usuario.github.io/…" aria-label="Link del Escáner VSR"><button id="save">Guardar</button></div>
+    <p class="note" id="msg">Pega aquí el link de tu Escáner VSR. Se guarda en este equipo.</p>
+  </details>
+</main>
+<script>
+{
+const vsr=document.getElementById('vsr'),txt=document.getElementById('vsrTxt'),inp=document.getElementById('link'),msg=document.getElementById('msg');
+let link='';try{link=localStorage.getItem('apps_vsr')||''}catch(e){}
+const pinta=()=>{if(link){vsr.href=link;txt.textContent='La app de auditoría que ya usas.'}else{vsr.href='#cfg';txt.textContent='Falta configurar su link (abajo).'}};
+inp.value=link;pinta();
+vsr.addEventListener('click',e=>{if(!link){e.preventDefault();document.getElementById('cfg').open=true;inp.focus()}});
+document.getElementById('save').addEventListener('click',()=>{const v=inp.value.trim();if(v&&!/^https?:\/\//i.test(v)){msg.textContent='El link debe empezar con https://';return}link=v;try{localStorage.setItem('apps_vsr',link)}catch(e){}pinta();msg.textContent=link?'Guardado.':'Link borrado.'});
+}
+</script>
+</body>
+</html>
