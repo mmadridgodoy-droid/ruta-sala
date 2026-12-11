@@ -35,7 +35,8 @@ select,input{font:16px system-ui,sans-serif;color:var(--ink);background:var(--ca
 .score b{display:block;font-size:24px;line-height:1.1}.score span{font-size:12.5px;color:var(--mut)}
 .eff{font-size:clamp(34px,10vw,48px);font-weight:800;line-height:1}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 12px;border-bottom:1px solid var(--line)}
-.item.seen{background:var(--seen)}.item b{font-size:15px;font-weight:600}
+.item.seen{background:var(--seen);border-left:6px solid var(--ok)}.item.pend{background:light-dark(#fff6d6,#2f2810);border-left:6px solid var(--warn)}
+.seg{display:flex;gap:6px;margin:0 0 8px}.seg .btn{flex:1;min-height:40px;font-size:14px;padding:0 8px}.item b{font-size:15px;font-weight:600}
 .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .msg{font-size:14px;font-weight:600;min-height:1.4em;color:var(--ok)}.err{color:var(--bad)}
 #scan{position:fixed;inset:0;background:#000;z-index:10;display:none;flex-direction:column}#scan.on{display:flex}
@@ -49,7 +50,7 @@ h3{margin:0 0 8px;font-size:16px}
 </style>
 </head>
 <body>
-<header><a class="home" href="./">← Inicio</a><h1>Escáner de prueba <span class="ver">v1.8 · 10-12-2026</span></h1><p id="sub">Datos de ejemplo (ficticios)</p></header>
+<header><a class="home" href="./">← Inicio</a><h1>Escáner de prueba <span class="ver">v1.9 · 10-12-2026</span></h1><p id="sub">Datos de ejemplo (ficticios)</p></header>
 <main>
   <div class="card" id="carga">
     <h3>1. Cargar archivo STOCK_X_SALA</h3>
@@ -83,7 +84,7 @@ h3{margin:0 0 8px;font-size:16px}
     </div>
     <p class="meta" style="margin-bottom:0">Efectividad = productos escaneados que el archivo reconoce en esta sala ÷ total de escaneos. Si eliges una categoría, todo se calcula solo para ella.</p>
   </div>
-  <div class="row" style="margin-bottom:8px"><button class="btn on" data-act="tab" data-t="log">Historial</button><button class="btn" data-act="tab" data-t="pend">Con stock sin escanear</button></div>
+  <div class="row" style="margin-bottom:8px"><button class="btn on" data-act="tab" data-t="log">Historial</button><button class="btn" data-act="tab" data-t="pend">Lista de la sala</button></div>
   <div id="lista" class="card" style="padding:0"></div>
   <div class="row"><button class="btn" data-act="copy">Copiar a Excel</button><button class="btn" data-act="dl">Descargar CSV</button><button class="btn" data-act="reset">Reiniciar prueba</button></div>
   <div class="msg" id="msgE"></div>
@@ -109,7 +110,7 @@ const nz=s=>String(s??'').replace(/\D/g,'').replace(/^0+/,'');
 const N=v=>{if(typeof v==='number')return v;v=String(v??'').trim();if(!v)return null;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=Number(v);return isFinite(n)?n:null};
 const H=s=>String(s??'').trim().toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ');
 const f1=n=>n==null?'–':(Math.round(n*10)/10).toLocaleString('es-CL');
-let rows=[],sala='',log=[],tab='log',src='ejemplo',cat='',supSel='';try{supSel=localStorage.getItem('escprueba_supsel')||''}catch(e){}
+let rows=[],sala='',log=[],tab='log',src='ejemplo',cat='',supSel='',lf='all';try{supSel=localStorage.getItem('escprueba_supsel')||''}catch(e){}
 let MAE={};try{MAE=JSON.parse(localStorage.getItem('escprueba_mae')||'{}')}catch(e){}
 const hayM=()=>Object.keys(MAE).length>0;
 const catOf=r=>hayM()?(MAE[r.e]?.[0]||'SIN CATEGORÍA (no está en maestro)'):(String(r.c||'').split(' · ')[0].trim()||'SIN CATEGORÍA');
@@ -176,8 +177,11 @@ function render(){
   if(tab==='log'){const l=logSala().slice().reverse(),R=e=>rows.find(r=>r.s===sala&&r.e===e);
     $('#lista').innerHTML=(l.length?`<div class="item" style="background:light-dark(#f2f7fb,#0f1e31)"><div><b>${esc(sala)}</b><div class="meta">${new Date().toLocaleDateString('es-CL')}${cat?' · '+esc(cat):''} · ${l.length} escaneos</div></div><div class="num"><b>Stock</b></div></div>`:'')+
     (l.map(x=>{const r=R(x.e);return `<div class="item"><div><b>${esc(x.p||'Código '+x.e)}</b><div class="meta">EAN ${esc(x.e)} · ${['En la sala','En otra sala','No está en el archivo'][x.r]} · ${esc(x.t.slice(0,5))}</div><button class="mini" data-act="del" data-id="${esc(x.id)}">✕ Quitar</button></div><div class="num"><b style="font-size:20px">${r?f1(r.st):'–'}</b><div class="meta">stock</div>${r&&r.tr!=null?`<div class="meta">tráns. ${f1(r.tr)}</div>`:''}<span class="tag ${['ok','warn','bad'][x.r]}">${['✓','≈','✗'][x.r]}</span></div></div>`}).join('')||'<div class="item">Aún no hay escaneos en esta sala.</div>')}
-  else{const vis=new Set(log.filter(x=>x.s===sala&&x.r===0).map(x=>x.e)),l=sr.filter(r=>r.st>0).sort((a,b)=>vis.has(a.e)-vis.has(b.e)||catOf(a).localeCompare(catOf(b)));
-    $('#lista').innerHTML=l.map(r=>`<div class="item${vis.has(r.e)?' seen':''}"><div><b>${esc(r.p)}</b><div class="meta">${esc(catOf(r))}${subOf(r)&&subOf(r)!==catOf(r)?' · '+esc(subOf(r)):''} · EAN ${esc(r.e)}</div>${vis.has(r.e)?`<button class="mini" data-act="unsee" data-e="${esc(r.e)}">↩ Desmarcar</button>`:`<button class="mini" data-act="see" data-e="${esc(r.e)}">✓ Marcar como visto</button>`}</div><div class="num"><b style="font-size:20px">${f1(r.st)}</b><div class="meta">stock</div>${r.tr!=null?`<div class="meta">tráns. ${f1(r.tr)}</div>`:''}</div></div>`).join('')||'<div class="item">Sin productos con stock.</div>'}
+  else{const vis=new Set(log.filter(x=>x.s===sala&&x.r===0).map(x=>x.e)),base=sr.filter(r=>r.st>0),nF=base.filter(r=>vis.has(r.e)).length;
+    const l=base.filter(r=>lf==='all'||(lf==='found')===vis.has(r.e)).sort((a,b)=>vis.has(a.e)-vis.has(b.e)||catOf(a).localeCompare(catOf(b))||a.p.localeCompare(b.p));
+    $('#lista').innerHTML=`<div style="padding:10px 12px 2px"><div class="seg"><button class="btn${lf==='all'?' on':''}" data-act="lf" data-f="all">Todos ${base.length}</button><button class="btn${lf==='miss'?' on':''}" data-act="lf" data-f="miss">Faltan ${base.length-nF}</button><button class="btn${lf==='found'?' on':''}" data-act="lf" data-f="found">Encontrados ${nF}</button></div>
+      <div class="row" style="margin-bottom:8px"><button class="btn" data-act="dlNF" style="flex:1;min-height:40px;font-size:14px">⬇ Descargar no encontrados</button><button class="btn" data-act="cpNF" style="min-height:40px;font-size:14px">Copiar</button></div></div>`+
+    (l.map(r=>`<div class="item ${vis.has(r.e)?'seen':'pend'}"><div><b>${esc(r.p)}</b><div class="meta">${esc(catOf(r))}${subOf(r)&&subOf(r)!==catOf(r)?' · '+esc(subOf(r)):''} · EAN ${esc(r.e)}</div>${vis.has(r.e)?`<button class="mini" data-act="unsee" data-e="${esc(r.e)}">↩ Desmarcar</button>`:`<button class="mini" data-act="see" data-e="${esc(r.e)}">✓ Marcar como visto</button>`}</div><div class="num"><b style="font-size:20px">${f1(r.st)}</b><div class="meta">stock</div>${r.tr!=null?`<div class="meta">tráns. ${f1(r.tr)}</div>`:''}</div></div>`).join('')||'<div class="item">Sin productos en este filtro.</div>');}
 }
 const nn=t=>String(t||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/(\d)[,.](\d)/g,'$1_$2').replace(/[^A-Z0-9_]+/g,' ').trim();
 function buscarNombre(q){
@@ -254,6 +258,11 @@ document.addEventListener('click',async e=>{
   if(a==='scan')abrir();else if(a==='close'){cerrar();render()}
   else if(a==='manual'){buscarTexto($('#manual').value);if(!/[a-z]/i.test($('#manual').value))$('#manual').value=''}
   else if(a==='voz')voz();
+  else if(a==='lf'){lf=b.dataset.f;render()}
+  else if(a==='dlNF'||a==='cpNF'){const vis=new Set(log.filter(x=>x.s===sala&&x.r===0).map(x=>x.e)),sep=a==='dlNF'?';':'\t',L=v=>v.map(x=>String(x??'').replace(/[;\t\r\n]/g,' ')).join(sep);
+    const t=[L(['SALA','CATEGORIA','EAN','PRODUCTO','STOCK','TRANSITO']),...salaRows().filter(r=>r.st>0&&!vis.has(r.e)&&inCat(catOf(r))).map(r=>L([r.s,catOf(r),r.e,r.p,r.st,r.tr]))].join('\r\n');
+    if(a==='cpNF'){try{await navigator.clipboard.writeText(t);$('#msgE').textContent='No encontrados copiados: pégalos en Excel.'}catch(x){$('#msgE').textContent='No se pudo copiar.'}}
+    else{try{const u=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='no_encontrados_'+sala.split(' - ')[0]+'.csv';document.body.appendChild(l);l.click();l.remove();$('#msgE').textContent='Descarga iniciada.'}catch(x){$('#msgE').textContent='Usa Copiar.'}}}
   else if(a==='torch'){if(trk){torchOn=!torchOn;try{await trk.applyConstraints({advanced:[{torch:torchOn}]});b.classList.toggle('pri',torchOn)}catch(x){}}}
   else if(a==='pick'||a==='see'){if(a==='pick'){$('#manual').value='';}buscar(b.dataset.e);}
   else if(a==='del'){log=log.filter(x=>x.id!==b.dataset.id);save();render();}
