@@ -48,12 +48,11 @@ h3{margin:0 0 8px;font-size:16px}
 </style>
 </head>
 <body>
-<header><a class="home" href="./">← Inicio</a><h1>Escáner de prueba <span class="ver">v1.6 · 10-12-2026</span></h1><p id="sub">Datos de ejemplo (ficticios)</p></header>
+<header><a class="home" href="./">← Inicio</a><h1>Escáner de prueba <span class="ver">v1.7 · 10-12-2026</span></h1><p id="sub">Datos de ejemplo (ficticios)</p></header>
 <main>
   <div class="card" id="carga">
     <h3>1. Cargar archivo STOCK_X_SALA</h3>
-    <p class="meta" style="margin-top:0">Lee todas las hojas que tengan sala y EAN (cenco, smu, wm, tottus…). El archivo se procesa solo en este teléfono.</p>
-    <input id="sup" placeholder="Tu supervisor, ej.: MADRID" style="width:100%;margin-bottom:8px" aria-label="Supervisor">
+    <p class="meta" style="margin-top:0">Lee todas las hojas con sala y EAN (WM, CENCO, TOTTUS, SMU) de todas las salas. Después eliges tu supervisor y tu sala. Se procesa y guarda solo en este teléfono.</p>
     <div class="row"><input type="file" id="file" accept=".xlsx,.xls" style="flex:1"><button class="btn pri" data-act="load">Cargar</button></div>
     <div class="msg" id="msgL"></div>
     <h3 style="margin-top:12px">Maestro de códigos (una vez)</h3>
@@ -67,6 +66,7 @@ h3{margin:0 0 8px;font-size:16px}
   </div>
   <div class="card">
     <h3>2. Elegir sala</h3>
+    <select id="supSel" style="width:100%;margin-bottom:8px" aria-label="Supervisor"></select>
     <select id="sala" style="width:100%" aria-label="Sala"></select>
     <select id="cat" style="width:100%;margin-top:8px" aria-label="Categoría"></select>
     <p class="meta" id="salaInfo" style="margin-bottom:0"></p>
@@ -108,7 +108,7 @@ const nz=s=>String(s??'').replace(/\D/g,'').replace(/^0+/,'');
 const N=v=>{if(typeof v==='number')return v;v=String(v??'').trim();if(!v)return null;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=Number(v);return isFinite(n)?n:null};
 const H=s=>String(s??'').trim().toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ');
 const f1=n=>n==null?'–':(Math.round(n*10)/10).toLocaleString('es-CL');
-let rows=[],sala='',log=[],tab='log',src='ejemplo',cat='';
+let rows=[],sala='',log=[],tab='log',src='ejemplo',cat='',supSel='';try{supSel=localStorage.getItem('escprueba_supsel')||''}catch(e){}
 let MAE={};try{MAE=JSON.parse(localStorage.getItem('escprueba_mae')||'{}')}catch(e){}
 const hayM=()=>Object.keys(MAE).length>0;
 const catOf=r=>hayM()?(MAE[r.e]?.[0]||'SIN CATEGORÍA (no está en maestro)'):(String(r.c||'').split(' · ')[0].trim()||'SIN CATEGORÍA');
@@ -144,14 +144,12 @@ function leerLibro(wb,sup){
     for(const r of a.slice(hi+1)){const e=nz(r[iE]);if(!e)continue;
       const nom=iSa>=0?String(r[iSa]??'').trim():'',cod0=iCod>=0?String(r[iCod]??'').trim():'';if(!nom&&!cod0)continue;if(/^TOTAL/i.test(nom||cod0))continue;
       const m=nom.match(/^\s*([A-Z]{0,3}\d+)\s*-\s*(.+)$/i),cod=(cod0||(m?m[1]:'')).toUpperCase(),b=SB[cod];
-      if(S){const sv=iSup>=0?H(r[iSup]):b?H(b.sup):'';if(sv&&!sv.includes(S)){fil++;continue}}
       const lbl=cod?`${cod} - ${b?.n||(m?m[2]:nom)||name.toUpperCase()}`:nom;
       const st=N(r[iSt]);
-      out.push({h:name,s:lbl,e,p:String(iP>=0?r[iP]:'').trim(),c:[iC>=0?String(r[iC]).trim():'',iSc>=0?String(r[iSc]).trim():''].filter(Boolean).join(' · '),st,tr:iTr>=0?N(r[iTr]):null,x:ex.map(([i,l])=>l+': '+f1(N(r[i]))).join(' · ')});n++}
+      out.push({h:name,cod,v:iSup>=0?String(r[iSup]??'').trim():'',s:lbl,e,p:String(iP>=0?r[iP]:'').trim(),c:[iC>=0?String(r[iC]).trim():'',iSc>=0?String(r[iSc]).trim():''].filter(Boolean).join(' · '),st,tr:iTr>=0?N(r[iTr]):null,x:ex.map(([i,l])=>l+': '+f1(N(r[i]))).join(' · ')});n++}
     res.push(`${name}: ${n} filas`);
   }
   if(!out.length)throw 'No encontré hojas con columnas de sala y EAN'+(S?' para el supervisor "'+sup+'"':'')+'.';
-  if(!S&&out.length>15000)throw `El archivo trae ${out.length} filas de todas las salas. Escribe tu supervisor para cargar solo las tuyas.`;
   return{out,res};
 }
 
@@ -160,7 +158,10 @@ const kOf=x=>{const rr=rows.find(r=>r.e===x.e);return rr?catOf(rr):'SIN CATEGOR�
 const logSala=()=>log.filter(x=>x.s===sala&&inCat(kOf(x)));
 function stats(){const l=logSala(),c=[0,0,0];l.forEach(x=>c[x.r]++);return{n:l.length,c}}
 function render(){
-  const salas=[...new Set(rows.map(r=>r.s))].sort();if(!salas.includes(sala))sala=salas[0]||'';
+  const codOf=r=>r.cod||String(r.s).split(' - ')[0].trim().toUpperCase(),supOf=r=>(r.v||SB[codOf(r)]?.sup||'').trim().toUpperCase()||'SIN SUPERVISOR EN BASE';
+  const sups=[...new Set(rows.map(supOf))].sort();if(supSel&&!sups.includes(supSel))supSel='';
+  $('#supSel').innerHTML='<option value="">Todos los supervisores</option>'+sups.map(v=>`<option${v===supSel?' selected':''}>${esc(v)}</option>`).join('');
+  const salas=[...new Set(rows.filter(r=>!supSel||supOf(r)===supSel).map(r=>r.s))].sort();if(!salas.includes(sala))sala=salas[0]||'';
   $('#sala').innerHTML=salas.map(s=>`<option${s===sala?' selected':''}>${esc(s)}</option>`).join('');
   const all=salaRows(),cats=[...new Set(all.map(catOf))].sort();if(cat&&!cats.includes(cat))cat='';
   const visAll=new Set(log.filter(x=>x.s===sala&&x.r===0).map(x=>x.e));
@@ -257,7 +258,7 @@ document.addEventListener('click',async e=>{
       if(!t)throw 'La base necesita las columnas número de local, NOMBRE LOCAL y SUPERVISOR.';
       const g=n=>t.h.indexOf(n),iL=g('NUMERO DE LOCAL')>=0?g('NUMERO DE LOCAL'):g('N° LOCAL'),iN=g('NOMBRE LOCAL'),iC=g('CADENA'),iS=g('SUPERVISOR'),iJ=g('JEFE DE SALA');SB={};
       for(const x of t.rows){const k=String(x[iL]??'').trim().toUpperCase();if(k)SB[k]={n:String(x[iN]??'').trim().replace(/\s+/g,' '),cad:iC>=0?String(x[iC]).trim():'',sup:String(x[iS]??'').trim(),jefe:iJ>=0?String(x[iJ]??'').trim():''}}
-      try{localStorage.setItem('rutasala_salas',JSON.stringify(SB))}catch(e){}m.textContent=`Listo: ${Object.keys(SB).length} salas. Vuelve a cargar el archivo de stock para aplicar nombres y filtro.`}
+      try{localStorage.setItem('rutasala_salas',JSON.stringify(SB))}catch(e){}render();m.textContent=`Listo: ${Object.keys(SB).length} salas. Si cargaste el stock antes que la base, vuelve a cargarlo para ver los nombres de las salas.`}
     catch(err){m.className='msg err';m.textContent=String(err.message||err)}}
   else if(a==='loadM'){const m=$('#msgM');m.className='msg';const f=$('#fileM').files[0];
     try{if(!f)throw 'Elige primero el maestro.';m.textContent='Leyendo…';const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let ok=false;
@@ -271,13 +272,13 @@ document.addEventListener('click',async e=>{
     catch(err){m.className='msg err';m.textContent=String(err.message||err)}}
   else if(a==='load'){const m=$('#msgL');m.className='msg';const f=$('#file').files[0];
     try{if(!f)throw 'Elige primero el archivo.';if(typeof XLSX==='undefined')throw 'No se cargó el lector de Excel.';m.textContent='Leyendo…';
-      const sup=$('#sup').value.trim();try{localStorage.setItem('escprueba_sup',sup)}catch(e){}const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),{out,res}=leerLibro(wb,sup);rows=out;src='real';log=[];sala='';save(true);let ok=true;try{await IDB.set('rows',rows)}catch(e){ok=false}render();$('#res').innerHTML='';m.textContent='Listo: '+res.join(' · ')+` · ${new Set(out.map(x=>x.s)).size} salas`+(ok?' · queda guardado en este teléfono':' (no se pudo guardar: al cerrar la app habrá que cargarlo de nuevo)')}
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),{out,res}=leerLibro(wb,'');rows=out;src='real';log=[];sala='';save(true);let ok=true;try{await IDB.set('rows',rows)}catch(e){ok=false}render();$('#res').innerHTML='';m.textContent='Listo: '+res.join(' · ')+` · ${new Set(out.map(x=>x.s)).size} salas`+(ok?' · queda guardado en este teléfono':' (no se pudo guardar: al cerrar la app habrá que cargarlo de nuevo)')}
     catch(err){m.className='msg err';m.textContent=String(err.message||err)}}
 });
-document.addEventListener('change',e=>{if(e.target.id==='sala'){sala=e.target.value;cat='';save();$('#res').innerHTML='';render()}else if(e.target.id==='cat'){cat=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='supSel'){supSel=e.target.value;try{localStorage.setItem('escprueba_supsel',supSel)}catch(x){}sala='';cat='';$('#res').innerHTML='';render();return}if(e.target.id==='sala'){sala=e.target.value;cat='';save();$('#res').innerHTML='';render()}else if(e.target.id==='cat'){cat=e.target.value;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='manual')document.querySelector('[data-act=manual]').click()});
 rows=ejemplo();load().then(ok=>{if(ok){render();$('#carga').open=false}});
-try{$('#sup').value=localStorage.getItem('escprueba_sup')||''}catch(e){}
+
 render();
 }
 </script>
