@@ -50,7 +50,7 @@ h3{margin:0 0 8px;font-size:16px}
 </style>
 </head>
 <body>
-<header><a class="home" href="./">← Inicio</a><h1>Escáner de prueba <span class="ver">v1.9 · 10-12-2026</span></h1><p id="sub">Datos de ejemplo (ficticios)</p></header>
+<header><a class="home" href="./">← Inicio</a><h1>Escáner de prueba <span class="ver">v2.1 · 12-12-2026</span></h1><p id="sub">Datos de ejemplo (ficticios)</p></header>
 <main>
   <div class="card" id="carga">
     <h3>1. Cargar archivo STOCK_X_SALA</h3>
@@ -86,7 +86,7 @@ h3{margin:0 0 8px;font-size:16px}
   </div>
   <div class="row" style="margin-bottom:8px"><button class="btn on" data-act="tab" data-t="log">Historial</button><button class="btn" data-act="tab" data-t="pend">Lista de la sala</button></div>
   <div id="lista" class="card" style="padding:0"></div>
-  <div class="row"><button class="btn" data-act="copy">Copiar a Excel</button><button class="btn" data-act="dl">Descargar CSV</button><button class="btn" data-act="reset">Reiniciar prueba</button></div>
+  <div class="row"><button class="btn" data-act="copy">Copiar a Excel</button><button class="btn" data-act="dl">⬇ Descargar Excel</button><button class="btn" data-act="reset">Reiniciar prueba</button></div>
   <div class="msg" id="msgE"></div>
 </main>
 <div id="scan" role="dialog" aria-label="Escáner"><video id="vid" playsinline muted></video><div class="win"></div>
@@ -203,10 +203,17 @@ function voz(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition
   reco.onend=()=>{reco=null;b.textContent='🎤';b.classList.remove('pri');};
   try{reco.start()}catch(e){reco=null;b.textContent='🎤';b.classList.remove('pri');}
 }
+let actx=null;
+function bip(t){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
+  const seq={ok:[[1800,.12]],dup:[[900,.1],[900,.1]],bad:[[350,.35]]}[t];let at=actx.currentTime;
+  for(const[f,d] of seq){const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.25,at);g.gain.exponentialRampToValueAtTime(.001,at+d);o.connect(g);g.connect(actx.destination);o.start(at);o.stop(at+d);at+=d+.06}}catch(e){}}
 function buscar(code){
   const e=nz(code);if(!e)return null;
   const hit=rows.find(r=>r.s===sala&&r.e===e),otras=rows.filter(r=>r.e===e&&r.s!==sala);
   const r=hit?0:otras.length?1:2,ref=hit||otras[0];
+  const prev=log.find(x=>x.s===sala&&x.e===e);
+  if(prev){$('#res').innerHTML=`<div class="card res warn"><span class="tag warn">⚠ Ya escaneado a las ${esc(prev.t)}</span><h2>${esc(ref?.p||'Código '+e)}</h2><div class="meta">EAN ${esc(e)} · no se registra de nuevo</div></div>`;bip('dup');return{r,dup:prev.t,p:ref?.p||'Código '+e}}
+  bip(r?'bad':'ok');
   log.push({id:'L'+Date.now()+Math.random().toString(36).slice(2,6),s:sala,e,p:ref?.p||'',k:ref?catOf(ref):'SIN CATEGORÍA',r,t:new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});save();
   const cls=['ok','warn','bad'][r];
   $('#res').innerHTML=`<div class="card res ${cls}"><span class="tag ${cls}">${['Encontrado en esta sala','No figura en esta sala','No está en el archivo'][r]}</span>
@@ -218,7 +225,7 @@ function buscar(code){
 
 let stream=null,det=null,last='',lastT=0,loop=null,zx=null;
 function onCode(c){const now=Date.now();if(c===last&&now-lastT<2500)return;last=c;lastT=now;const x=buscar(c);if(!x)return;
-  $('#toast').textContent=['✓ ','≈ Otra sala: ','✗ No está: '][x.r]+x.p;try{navigator.vibrate&&navigator.vibrate(x.r?[60,60,60]:60)}catch(e){}
+  $('#toast').textContent=x.dup?'⚠ Ya escaneado ('+x.dup+'): '+x.p:['✓ ','≈ Otra sala: ','✗ No está: '][x.r]+x.p;try{navigator.vibrate&&navigator.vibrate(x.dup?[40,40,40]:x.r?[200]:60)}catch(e){}
   const st=stats();$('#cnt').textContent=`${st.n} escaneos · ${st.n?Math.round(st.c[0]/st.n*100):0}% en sala`}
 function zxing(){return window.ZXing?Promise.resolve(window.ZXing):new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';sc.onload=()=>ok(window.ZXing);sc.onerror=ko;document.head.appendChild(sc)})}
 let pend='',pendT=0,trk=null,torchOn=false;
@@ -253,16 +260,20 @@ const tabla=sep=>{const L=v=>v.map(x=>String(x??'').replace(/[;\t\r\n]/g,' ')).j
   rows.filter(r=>r.s===sala&&inCat(catOf(r))).sort((a,b)=>catOf(a).localeCompare(catOf(b))||a.p.localeCompare(b.p)).forEach(r=>out.push(L([r.s,catOf(r),subOf(r),r.e,r.p,r.st,r.tr,vis.has(r.e)?'Escaneado':(r.st>0?'Con stock sin escanear':'Sin stock'),vis.get(r.e)||''])));
   logSala().filter(x=>x.r!==0).forEach(x=>out.push(L([x.s,kOf(x),'',x.e,x.p,'','',x.r===1?'Escaneado - figura en otra sala':'Escaneado - no está en el archivo',x.t])));
   return out.join('\r\n');};
+function bajarXlsx(nombre,t,hoja){const aoa=t.split('\r\n').map((l,i)=>l.split('\t').map(c=>i&&/^\d+(\.\d+)?$/.test(c)&&c.length<16?Number(c):c));const ws=XLSX.utils.aoa_to_sheet(aoa);
+  const h=aoa[0]||[];ws['!cols']=h.map(x=>({wch:/PRODUCTO/.test(x)?42:/SALA/.test(x)?24:/EAN/.test(x)?15:/ESTADO/.test(x)?20:12}));const ie=h.indexOf('EAN');
+  if(ie>=0)for(let r=1;r<aoa.length;r++){const c=ws[XLSX.utils.encode_cell({r,c:ie})];if(c&&c.t==='n')c.z='0'}ws['!autofilter']={ref:ws['!ref']};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,hoja||'Datos');XLSX.writeFile(wb,nombre)}
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='scan')abrir();else if(a==='close'){cerrar();render()}
   else if(a==='manual'){buscarTexto($('#manual').value);if(!/[a-z]/i.test($('#manual').value))$('#manual').value=''}
   else if(a==='voz')voz();
   else if(a==='lf'){lf=b.dataset.f;render()}
-  else if(a==='dlNF'||a==='cpNF'){const vis=new Set(log.filter(x=>x.s===sala&&x.r===0).map(x=>x.e)),sep=a==='dlNF'?';':'\t',L=v=>v.map(x=>String(x??'').replace(/[;\t\r\n]/g,' ')).join(sep);
-    const t=[L(['SALA','CATEGORIA','EAN','PRODUCTO','STOCK','TRANSITO']),...salaRows().filter(r=>r.st>0&&!vis.has(r.e)&&inCat(catOf(r))).map(r=>L([r.s,catOf(r),r.e,r.p,r.st,r.tr]))].join('\r\n');
+  else if(a==='dlNF'||a==='cpNF'){const vis=new Set(log.filter(x=>x.s===sala&&x.r===0).map(x=>x.e)),sep='\t',L=v=>v.map(x=>String(x??'').replace(/[;\t\r\n]/g,' ')).join(sep);
+    const t=[L(['SALA','CATEGORIA','EAN','PRODUCTO','STOCK','TRANSITO']),...salaRows().filter(r=>r.st>0&&!vis.has(r.e)).sort((a,b)=>catOf(a).localeCompare(catOf(b))||a.p.localeCompare(b.p)).map(r=>L([r.s,catOf(r),r.e,r.p,r.st,r.tr]))].join('\r\n');
     if(a==='cpNF'){try{await navigator.clipboard.writeText(t);$('#msgE').textContent='No encontrados copiados: pégalos en Excel.'}catch(x){$('#msgE').textContent='No se pudo copiar.'}}
-    else{try{const u=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='no_encontrados_'+sala.split(' - ')[0]+'.csv';document.body.appendChild(l);l.click();l.remove();$('#msgE').textContent='Descarga iniciada.'}catch(x){$('#msgE').textContent='Usa Copiar.'}}}
+    else{try{bajarXlsx('no_encontrados_'+sala.split(' - ')[0]+'.xlsx',t,'No encontrados');$('#msgE').textContent='Excel descargado.'}catch(x){$('#msgE').textContent='Usa Copiar.'}}}
   else if(a==='torch'){if(trk){torchOn=!torchOn;try{await trk.applyConstraints({advanced:[{torch:torchOn}]});b.classList.toggle('pri',torchOn)}catch(x){}}}
   else if(a==='pick'||a==='see'){if(a==='pick'){$('#manual').value='';}buscar(b.dataset.e);}
   else if(a==='del'){log=log.filter(x=>x.id!==b.dataset.id);save();render();}
@@ -270,7 +281,7 @@ document.addEventListener('click',async e=>{
   else if(a==='tab'){tab=b.dataset.t;render()}
   else if(a==='reset'){log=log.filter(x=>x.s!==sala);save();$('#res').innerHTML='';render()}
   else if(a==='copy'){try{await navigator.clipboard.writeText(tabla('\t'));$('#msgE').textContent='Copiado: pégalo en Excel.'}catch(err){$('#msgE').textContent='No se pudo copiar en este navegador.'}}
-  else if(a==='dl'){try{const u=URL.createObjectURL(new Blob(['﻿'+tabla(';')],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='prueba_escaner.csv';document.body.appendChild(l);l.click();l.remove();$('#msgE').textContent='Descarga iniciada. Si no aparece, usa Copiar.'}catch(err){$('#msgE').textContent='Descarga no disponible aquí: usa Copiar.'}}
+  else if(a==='dl'){try{bajarXlsx('prueba_escaner_'+(sala||'').split(' - ')[0]+'.xlsx',tabla('\t'),'Escaneo');$('#msgE').textContent='Excel descargado.'}catch(err){$('#msgE').textContent='Descarga no disponible aquí: usa Copiar.'}}
   else if(a==='loadB'){const m=$('#msgB');m.className='msg';const f=$('#fileB').files[0];
     try{if(!f)throw 'Elige primero la base de salas.';const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let t=null;
       for(const name of wb.SheetNames){const a=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:'',raw:true});for(let i=0;i<Math.min(10,a.length)&&!t;i++){const h=a[i].map(H);if((h.includes('NUMERO DE LOCAL')||h.includes('N° LOCAL'))&&h.includes('NOMBRE LOCAL')&&h.includes('SUPERVISOR'))t={h,rows:a.slice(i+1)}}if(t)break}
