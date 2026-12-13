@@ -101,7 +101,7 @@ table.dg td:first-child{text-align:left;font-weight:700;white-space:normal}table
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.1 · 12-12-2026</span></div></header>
+<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.2 · 13-12-2026</span></div></header>
 <main id="main"></main>
 <nav class="nav" id="nav"><div class="in">
   <button class="tab on" data-v="hoy">🏠<span>Hoy</span></button>
@@ -323,7 +323,8 @@ function p5(v,p){const C=2*Math.PI*52,pend=[];
    <div style="overflow-x:auto"><table class="dg"><thead><tr><th></th><th>Góndola</th><th>Quiebres</th><th>Exhib.</th><th>Carteles</th></tr></thead><tbody>${dg.map(d=>`<tr><td>${esc(d.g.replace('ANDINA · ',''))}${d.g.startsWith('ANDINA')?'<small>Andina</small>':''}</td><td>${pc(d.gE,d.gT)}</td><td>${pc(d.qG,d.qT)}</td><td>${pc(d.eOk,d.eT)}</td><td>${pc(d.cOk,d.cT)}</td></tr>`).join('')}</tbody></table></div>
    <p class="eyebrow" style="color:rgba(255,255,255,.7);margin-top:14px">Pendientes</p>${pend.length?pend.map(x=>`<div style="font-size:14px;margin:3px 0">• ${esc(x)}</div>`).join(''):'<div style="font-size:14px">✓ Sala sin pendientes</div>'}
    <p class="mut" style="margin:12px 0 0;font-size:12px">Puntaje de 0 a 100: quiebres 25 pts · góndola 25 · exhibiciones 30 · carteles 20${fotos?` · ${fotos} fotos de evidencia`:''}</p></div>
-   <div class="card"><div class="row"><button class="btn ok" id="btnCerrar" style="flex:1">${v.fin?'✓ Visita cerrada '+esc(v.fin):'🏁 Cerrar visita'}</button><button class="btn pri" id="btnXls" style="flex:1">⬇ Excel completo</button></div><p class="mut" style="margin:8px 0 0">Para enviar el resumen, toma un pantallazo de la tarjeta de arriba.</p><div class="msg" id="msgX"></div></div>`}
+   <div class="card"><div class="row"><button class="btn ok" id="btnCerrar" style="flex:1">${v.fin?'✓ Visita cerrada '+esc(v.fin):'🏁 Cerrar visita'}</button><button class="btn pri" id="btnXls" style="flex:1">⬇ Excel completo</button></div><p class="mut" style="margin:8px 0 0">Para enviar el resumen, toma un pantallazo de la tarjeta de arriba.</p><div class="msg" id="msgX"></div></div>
+   <div class="card"><p class="eyebrow">Borrar</p><p class="mut" style="margin:0 0 8px">Elimina todo lo marcado en esta sala: quiebres, escaneos, exhibiciones, ofertas y fotos. No se puede deshacer.</p><button class="btn blk" id="btnBorrar" style="color:var(--red);border-color:var(--red)">🗑 Borrar visita de esta sala</button></div>`}
 function vDatos(){const it=(id,ic,t,d,st)=>`<div class="load"><div class="ic">${ic}</div><div><b>${t}</b><div class="mut">${st||d}</div></div><button class="btn sm" data-pick="${id}">Cargar</button></div>`;
   const cnt=a=>a?a.length.toLocaleString('es-CL'):0;
   return `<div class="card"><p class="eyebrow">Archivos</p><h2>Datos de la app</h2><p class="mut" style="margin:0 0 6px">Todo se procesa y guarda solo en este teléfono.</p>
@@ -420,6 +421,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   else if(t.id==='btnTorch'&&trk){torch=!torch;try{await trk.applyConstraints({advanced:[{torch}]})}catch(x){}}
   else if(t.id==='btnCerrar'){v.fin=new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});guardar('visits');render();window.scrollTo(0,0)}
   else if(t.id==='btnXls')excel();
+  else if(t.id==='btnBorrar'){if(!t.dataset.ok){t.dataset.ok='1';t.textContent='⚠ Toca de nuevo para confirmar';t.style.background='var(--red)';t.style.color='#fff';setTimeout(()=>{if(t.isConnected){delete t.dataset.ok;t.textContent='🗑 Borrar visita de esta sala';t.style.background='';t.style.color='var(--red)'}},4000);return}
+    delete V[cur.k];await guardar('visits');cur=null;paso=1;view='hoy';render()}
 });
 document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;const v=cur&&visita(cur.k);
   if(t.id==='supSel'){S.cfg.sup=t.value;guardar('cfg');render()}
