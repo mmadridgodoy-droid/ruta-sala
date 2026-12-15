@@ -49,7 +49,7 @@ select,input[type=search],input[type=text]{width:100%;border:1px solid var(--lin
 /* visita */
 .vhead{background:var(--ink2);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:12px}
 .vhead h2{margin:0;font-size:18px}.vhead .m{font-size:12.5px;opacity:.75}
-.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:12px}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:12px}
 .step{background:rgba(255,255,255,.08);border:0;border-radius:12px;color:#fff;padding:8px 2px;cursor:pointer;text-align:center}
 .step i{display:block;font-style:normal;font-size:18px}.step span{font-size:10.5px;font-weight:700;opacity:.85}
 .step.on{background:#fff;color:var(--ink)}.step .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.2);margin:5px 8px 0;overflow:hidden}.step .bar b{display:block;height:100%;background:var(--green)}
@@ -97,11 +97,18 @@ details.grp>.it{margin:0;padding:12px 14px}details.grp>.it.found,details.grp>.it
 .report .ringw{grid-template-columns:1fr}.report .ring{margin:0 auto 6px}.bars .b{grid-template-columns:minmax(0,1fr) 90px 2.6em!important;margin:10px 0!important}.bars .b small{display:block;font-size:11px;opacity:.7}
 table.dg{width:100%;border-collapse:collapse;font-size:12.5px}table.dg th{font-size:11px;font-weight:700;opacity:.7;text-align:right;padding:4px 4px}table.dg td{padding:6px 4px;border-top:1px solid rgba(255,255,255,.12);text-align:right;white-space:nowrap}
 table.dg td:first-child{text-align:left;font-weight:700;white-space:normal}table.dg td small{display:block;font-size:10.5px;opacity:.65;font-weight:500}table.dg td b{font-size:14px}
+.alerta{background:#B0001F;color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;font-size:14.5px;margin:0 0 10px}
+.cbig{font-size:44px;font-weight:900;line-height:1}
+.cc .ccr{display:grid;grid-template-columns:minmax(0,1fr) 44px 40px 44px;align-items:center;gap:6px;margin-top:8px}.cc .ccr b{text-align:center;font-size:20px}.cc .ccr .opt{font-size:20px;padding:0}
+.cbar{height:10px;border-radius:6px;background:#F2B8C3;overflow:hidden;margin-top:8px}.cbar i{display:block;height:100%;background:var(--green)}
+.cdet{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.cdet select{width:auto;max-width:46%}
+.pvs{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;margin-top:4px}
+table.vt{width:100%;border-collapse:collapse;font-size:13px}table.vt th{font-size:11px;color:var(--mut);text-align:left;padding:4px}table.vt td{padding:5px 4px;border-top:1px solid var(--line)}table.vt td:not(:first-child),table.vt th:not(:first-child){text-align:right}
 @media (prefers-reduced-motion:no-preference){.ring circle.v{transition:stroke-dashoffset .6s ease}}
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.3 · 13-12-2026</span></div></header>
+<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4 · 15-12-2026</span></div></header>
 <main id="main"></main>
 <nav class="nav" id="nav"><div class="in">
   <button class="tab on" data-v="hoy">🏠<span>Hoy</span></button>
@@ -174,7 +181,14 @@ function pPromo(wb){const hoy=new Date(),hs=wb.SheetNames.map(n=>({n,f:fechaShee
     const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,range:rg});let blk='',camp='';
     a.forEach((r,i)=>{const b=String(r[1]||'').trim();if(b){blk=b;camp='';return}if(!blk)return;const t=String(r[2]||'').trim();if(!t||/^\d+$/.test(t))return;if(!t.includes('$')){camp=t;return}
       out.push({id:'P'+out.length,b:x.f.b,blk,camp,t,pr:(t.match(/(\d+\s*x\s*)?\$\s*[\d.]+/i)||[''])[0],d:x.f.d.toLocaleDateString('es-CL'),h:x.f.h.toLocaleDateString('es-CL'),v:elig.get(x.n)})});}
-  if(!out.length)throw 'No encontré ofertas vigentes en el archivo.';return out}
+  if(!out.length)throw 'No encontré ofertas vigentes en el archivo.';
+  const tgt=new Date(hoy.getFullYear()-1,hoy.getMonth(),hoy.getDate());
+  for(const b of new Set(out.map(o=>o.b))){const cand=hs.filter(x=>x.f.b===b);let c=cand.find(x=>tgt>=x.f.d&&tgt<=x.f.h);if(!c){c=cand.slice().sort((p,q)=>Math.abs(p.f.d-tgt)-Math.abs(q.f.d-tgt))[0];if(c&&Math.abs(c.f.d-tgt)>45*864e5)c=null}if(!c)continue;
+    const ws=wb.Sheets[c.n];if(!ws||!ws['!ref'])continue;const rg=XLSX.utils.decode_range(ws['!ref']);rg.s.c=0;rg.s.r=0;const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,range:rg}),L=[];
+    a.forEach(r=>{const t=String(r[2]||'').trim();if(t.includes('$'))L.push({t,pr:(t.match(/(\d+\s*x\s*)?\$\s*[\d.]+/i)||[''])[0]})});
+    const lab=c.f.d.toLocaleDateString('es-CL')+' al '+c.f.h.toLocaleDateString('es-CL');
+    out.filter(o=>o.b===b).forEach(o=>{const m=matchPrev(o.t,L);o.pl=lab;if(m){o.pa=m.pr;o.pt=m.t}})}
+  return out}
 
 /* ---------- carga del día: bajadas crudas, maestro y SAP ---------- */
 const sx=v=>String(v??'').trim();
@@ -221,7 +235,37 @@ async function cargarDia(files){const m=$('#msgD'),res=[];m.className='msg';
       if(wb.SheetNames.filter(n=>fechaSheet(n)).length>2){S.promo=pPromo(wb);await guardar('promo');res.push(`🏷 Promociones: ${S.promo.length}`);continue}
       err.push(`${f.name}: no reconocí el formato`)}catch(e){err.push(`${f.name}: ${e.message||e}`)}}
   const cads=Object.keys(nuevos);if(cads.length){S.stock=(S.stock||[]).filter(r=>!cads.includes(r.k.split('|')[0])).concat(...cads.map(c=>nuevos[c].rows));S.stockF='Carga del día '+hoyCL();await guardar('stock');await guardar('stockF');await guardar('stockI')}
-  render();const m2=$('#msgD');m2.className='msg'+(err.length?' err':'');m2.innerHTML=res.map(esc).join('<br>')+(err.length?'<br>⚠ '+err.map(esc).join('<br>⚠ '):'')}
+  render();const m2=$('#msgD');if(!m2)return;m2.className='msg'+(err.length?' err':'');m2.innerHTML=res.map(esc).join('<br>')+(err.length?'<br>⚠ '+err.map(esc).join('<br>⚠ '):'')}
+
+/* ---------- competencia ---------- */
+const CATS_COMP=['COLAS','SABORES','AGUAS','JUGOS','ENERGÉTICAS','ISOTÓNICAS','CERVEZAS','VINOS','PISCO Y LICORES'];
+const EMPS_COMP=['CCU','Pepsi (CCU)','Cachantun (CCU)','Watts','Concha y Toro','San Pedro','Santa Carolina','Kunstmann','Marca propia','Otra'];
+const TIPOS_COMP=['Cabecera','Isla','Punta de góndola','Frío / refrigerador','Rack / exhibidor','Caja','Otra'];
+function compRes(v){const c=v.comp||{};let n=0,k=0;const rows=CATS_COMP.map(cat=>{const o=c[cat]||{n:0,c:0,det:[]};n+=o.n||0;k+=o.c||0;const t=(o.n||0)+(o.c||0);return{cat,n:o.n||0,c:o.c||0,det:o.det||[],pc:t?(o.n||0)/t:null}});return{rows,n,c:k,pc:n+k?n/(n+k):null}}
+const colC=pc=>pc==null?'var(--mut)':pc>=.5?'var(--green)':pc>=.35?'var(--amber)':'var(--red)';
+const txtC=pc=>pc==null?'Sin datos':pc>=.5?'Ganamos':pc>=.35?'Parejo':'Perdemos';
+function pComp(v,p){const R=compRes(v);
+  return `<div class="card"><p class="eyebrow">Paso 4 · Competencia</p><h2>Exhibiciones: nosotros vs. competencia</h2>
+   <div class="row" style="flex-wrap:nowrap;gap:14px;margin:6px 0 4px"><div class="cbig" style="color:${colC(R.pc)}">${R.pc==null?'–':Math.round(R.pc*100)+'%'}</div><div><b>${txtC(R.pc)}</b><div class="mut">Nuestras ${R.n} · Competencia ${R.c}</div><div class="mut" style="font-size:12px">% de las exhibiciones de la sala que son nuestras</div></div></div>
+   <p class="mut" style="margin:6px 0 0">Cuenta con + y − cada exhibición por categoría. El detalle de la competencia (empresa, tipo y foto) es opcional.</p></div>`+
+  R.rows.map(r=>{const t=r.n+r.c;return `<div class="card cc"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${esc(r.cat)}</b><span style="font-weight:900;color:${colC(r.pc)}">${r.pc==null?'':Math.round(r.pc*100)+'% · '+txtC(r.pc)}</span></div>
+   ${t?`<div class="cbar"><i style="width:${r.n/t*100}%"></i></div>`:''}
+   <div class="ccr"><span>🟢 Nuestras</span><button class="opt" data-cmp="${esc(r.cat)}|n|-1" aria-label="Restar">−</button><b>${r.n}</b><button class="opt" data-cmp="${esc(r.cat)}|n|1" aria-label="Sumar">+</button></div>
+   <div class="ccr"><span>🔴 Competencia</span><button class="opt" data-cmp="${esc(r.cat)}|c|-1" aria-label="Restar">−</button><b>${r.c}</b><button class="opt" data-cmp="${esc(r.cat)}|c|1" aria-label="Sumar">+</button></div>
+   ${r.det.map((d,i)=>`<div class="cdet"><select class="opt" data-cmpe="${esc(r.cat)}|${i}|emp">${EMPS_COMP.map(e=>`<option${d.emp===e?' selected':''}>${e}</option>`).join('')}</select><select class="opt" data-cmpe="${esc(r.cat)}|${i}|tipo">${TIPOS_COMP.map(e=>`<option${d.tipo===e?' selected':''}>${e}</option>`).join('')}</select>${d.f?`<img class="thumb" src="${d.f}" alt="Foto">`:''}<button class="opt" data-foto="cmp" data-id="${esc(r.cat)}|${i}">📷</button><button class="opt" data-cmpdel="${esc(r.cat)}|${i}" aria-label="Quitar">✕</button></div>`).join('')}
+   <button class="opt" data-cmpadd="${esc(r.cat)}" style="margin-top:6px">＋ Detalle de competencia</button></div>`}).join('')}
+/* ---------- ofertas: año pasado y correcciones ---------- */
+const ABRV=[[/\bCAB\.?\s*SAUV\.?\b/g,'CABERNET SAUVIGNON'],[/\bCAB\b\.?/g,'CABERNET'],[/\bSAUV\b\.?/g,'SAUVIGNON'],[/\bCS\b/g,'CABERNET SAUVIGNON'],[/\bSB\b/g,'SAUVIGNON BLANC'],[/\bCHARDONAY\b/g,'CHARDONNAY'],[/\bSYRA\b/g,'SYRAH'],[/\bCARM\b/g,'CARMENERE']];
+const KEYW=new Set(['GRAN','GOLD','ZERO','CERO','LIGHT','SIN','RESERVA','PREMIUM','BRUT','EXTRA','DULCE','LATE','HARVEST','ROSE','BLANC','BLANCO','TINTO','SOUR','MANGO','MOSCATO','MERLOT','CARMENERE','CABERNET','SAUVIGNON','CHARDONNAY','SYRAH','CARIGNAN','MEZCLAS','MALBEC','PINOT','SABORES','COLAS','LATA','PET','VIDRIO','PACK','4PACK','MINI']);
+function keyTok(t){let s=H(String(t).split('$')[0]).replace(/\b\d+\s*X\s*$/,'').replace(/(\d),(\d)/g,'$1.$2');ABRV.forEach(([a,b])=>{s=s.replace(a,b)});const tk=s.split(/[^A-Z0-9.]+/).filter(x=>x&&x!=='X');return{k:tk.join(' '),num:tk.filter(x=>/^\d/.test(x)).sort().join('|'),w:new Set(tk.filter(x=>!/^\d/.test(x)))}}
+function matchPrev(t,L){const a=keyTok(t);let best=null,bs=0;for(const o of L){const b=o._k||(o._k=keyTok(o.t));if(b.k===a.k)return o;if(b.num!==a.num)continue;let bad=false;a.w.forEach(x=>{if(KEYW.has(x)&&!b.w.has(x))bad=true});b.w.forEach(x=>{if(KEYW.has(x)&&!a.w.has(x))bad=true});if(bad)continue;let i=0;a.w.forEach(x=>{if(b.w.has(x))i++});const sc=i/(a.w.size+b.w.size-i||1);if(sc>bs){bs=sc;best=o}}return bs>=.7?best:null}
+const upr=pr=>{const s=String(pr||''),m=s.match(/(\d+)\s*x/i),q=m?+m[1]:1,n=+((s.split('$')[1]||'').replace(/[^\d]/g,''));return n?n/q:null};
+const fixKey=x=>x.b+'|'+H(x.t);
+const effPr=x=>(S.promoFix&&S.promoFix[fixKey(x)])||x.pr;
+function varDe(x){const a=upr(effPr(x)),b=x.pa?upr(x.pa):null;return a&&b?(a-b)/b:null}
+const fmtVar=r=>r==null?'':(r>0?'+':'')+(Math.round(r*1000)/10).toLocaleString('es-CL')+'%';
+const colVar=r=>r==null?'var(--mut)':r<=0?'var(--green)':'var(--red)';
+let editFix=null;
 
 /* ---------- modelo de sala ---------- */
 const salas=()=>(S.base||[]).filter(s=>!S.cfg.sup||H(s.sup)===H(S.cfg.sup));
@@ -229,7 +273,7 @@ const stockDe=k=>(S.stock||[]).filter(r=>r.k===k);
 const exhDe=k=>(S.exh||[]).filter(x=>x.k===k);
 const bandDe=s=>(V[s.k]&&V[s.k].band)||s.band;
 const promoDe=s=>(S.promo||[]).filter(p=>p.b===bandDe(s));
-function visita(k){if(!V[k]||V[k].fecha!==hoyISO())V[k]={fecha:hoyISO(),ini:null,fin:null,q:{},scan:{},exh:Object.assign({},V[k]&&V[k].exhMes||{}),exhMes:V[k]&&V[k].exhMes||{},of:{},band:V[k]&&V[k].band};return V[k]}
+function visita(k){if(!V[k]||V[k].fecha!==hoyISO())V[k]={fecha:hoyISO(),ini:null,fin:null,q:{},scan:{},exh:Object.assign({},V[k]&&V[k].exhMes||{}),exhMes:V[k]&&V[k].exhMes||{},of:{},comp:{},band:V[k]&&V[k].band};if(!V[k].comp)V[k].comp={};return V[k]}
 const hora=x=>typeof x==='number'?new Date(x).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):String(x||'');
 const tms=x=>typeof x==='number'?x:0;
 
@@ -261,14 +305,14 @@ const gLab=g=>g.e==='ANDINA'?'ANDINA · '+(g.cat||'OTROS'):g.e;
 const gOrd=l=>EMP_ORD.indexOf(l.split(' · ')[0])*1000+(/OTROS/.test(l)?999:0);
 const sortG=(a,b)=>gOrd(a)-gOrd(b)||a.localeCompare(b);
 
-function quiebres(k){return stockDe(k).filter(r=>r.e||r.sku).filter(r=>r.st!=null&&r.st<=0).map(r=>{const t=r.tr>0?'T':'Q';return{...r,t,id:r.k+'|'+(r.e||r.sku)+'|'+t}})}
-const TQ={Q:{n:'Quiebre',c:'t-red'},T:{n:'Quiebre con tránsito',c:'t-blu'}};
+function quiebres(k){return stockDe(k).filter(r=>r.e||r.sku).filter(r=>r.st!=null&&r.st<=0).map(r=>{const t=r.st<0?'N':r.tr>0?'T':'Q';return{...r,t,id:r.k+'|'+(r.e||r.sku)+'|'+t}})}
+const TQ={N:{n:'Stock negativo',c:'t-red'},Q:{n:'Quiebre',c:'t-red'},T:{n:'Quiebre con tránsito',c:'t-blu'}};
 function puntaje(s){const v=visita(s.k),q=quiebres(s.k),qG=q.filter(x=>v.q[x.id]).length;
   const all=stockDe(s.k).filter(r=>r.e),sk=all.filter(r=>r.st>0),sc=sk.filter(r=>v.scan[r.e]).length;
   const ex=exhDe(s.k),exOk=ex.reduce((a,x)=>a+({si:1,par:.5}[(v.exh[x.id]||{}).e]||0),0),exR=ex.filter(x=>v.exh[x.id]).length;
   const pr=promoDe(s),prA=pr.filter(p=>(v.of[p.id]||{}).e!=='na'),prOk=prA.filter(p=>(v.of[p.id]||{}).e==='ok').length,prR=pr.filter(p=>v.of[p.id]).length;
   const part=[{n:'Quiebres gestionados',w:25,v:q.length?qG/q.length:1,a:qG,b:q.length},{n:'Productos encontrados en góndola',w:25,v:sk.length?sc/sk.length:1,a:sc,b:sk.length},{n:'Exhibiciones implementadas',w:30,v:ex.length?exOk/ex.length:1,a:exOk,b:ex.length},{n:'Ofertas con cartel',w:20,v:prA.length?prOk/prA.length:1,a:prOk,b:prA.length}];
-  return{total:Math.round(part.reduce((a,p)=>a+p.w*p.v,0)),part,prog:[q.length?qG/q.length:1,sk.length?sc/sk.length:0,ex.length?exR/ex.length:1,pr.length?prR/pr.length:1],q,all,sk,sc,ex,pr}}
+  return{total:Math.round(part.reduce((a,p)=>a+p.w*p.v,0)),part,prog:[q.length?qG/q.length:1,sk.length?sc/sk.length:0,ex.length?exR/ex.length:1,(()=>{const c=v.comp||{};return CATS_COMP.filter(k=>c[k]&&(c[k].n||c[k].c)).length/CATS_COMP.length})(),pr.length?prR/pr.length:1],q,all,sk,sc,ex,pr}}
 function desglose(v,p){const m={},G=g=>m[g]=m[g]||{g,gE:0,gT:0,qG:0,qT:0,eOk:0,eT:0,cOk:0,cT:0};
   p.sk.forEach(r=>{const d=G(gLab(gStock(r)));d.gT++;if(v.scan[r.e])d.gE++});
   p.q.forEach(x=>{const d=G(gLab(gStock(x)));d.qT++;if(v.q[x.id])d.qG++});
@@ -291,35 +335,35 @@ function render(keep){const y=window.scrollY;document.querySelectorAll('#nav .ta
   $('#main').innerHTML=view==='datos'?vDatos():view==='visita'?vVisita():vHoy();window.scrollTo(0,keep?y:0)}
 function vHoy(){
   if(!S.base||!S.stock)return `<div class="card"><p class="eyebrow">Bienvenido</p><h1>Prepara tu app</h1><p class="mut">Carga una vez la base de salas y el stock del día. Las exhibiciones y promociones se cargan una vez al mes.</p><button class="btn pri blk" data-go="datos">⚙️ Ir a Datos</button></div>`;
-  const ss=salas().map(s=>{const p=puntaje(s),v=V[s.k]&&V[s.k].fecha===hoyISO()?V[s.k]:null;return{s,p,v,prio:p.q.filter(x=>x.t==='Q').length*2+p.q.length+p.ex.length}}).sort((a,b)=>(a.v&&a.v.fin?1:0)-(b.v&&b.v.fin?1:0)||b.prio-a.prio);
-  const tQ=ss.reduce((a,x)=>a+x.p.q.length,0),hech=ss.filter(x=>x.v&&x.v.fin).length;
+  const ss=salas().map(s=>{const p=puntaje(s),v=V[s.k]&&V[s.k].fecha===hoyISO()?V[s.k]:null;return{s,p,v,prio:p.q.filter(x=>x.t==='N').length*3+p.q.filter(x=>x.t==='Q').length*2+p.q.length+p.ex.length}}).sort((a,b)=>(a.v&&a.v.fin?1:0)-(b.v&&b.v.fin?1:0)||b.prio-a.prio);
+  const tN=ss.reduce((a,x)=>a+x.p.q.filter(y=>y.t==='N').length,0),tQ=ss.reduce((a,x)=>a+x.p.q.length,0),hech=ss.filter(x=>x.v&&x.v.fin).length;
   const sups=[...new Set((S.base||[]).map(s=>s.sup).filter(Boolean))].sort();
   return `<div class="card"><p class="eyebrow">${esc(new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'}))}</p><h1>Mi ruta de hoy</h1>
    <select id="supSel" aria-label="Supervisor" style="margin:8px 0 12px"><option value="">Todos los supervisores</option>${sups.map(x=>`<option${H(x)===H(S.cfg.sup)?' selected':''}>${esc(x)}</option>`).join('')}</select>
    <div class="kpis"><div class="kpi"><b>${ss.length}</b><span>salas</span></div><div class="kpi"><b style="color:var(--red)">${tQ}</b><span>quiebres</span></div><div class="kpi"><b>${hech}/${ss.length}</b><span>visitas cerradas</span></div></div></div>
-   <p class="eyebrow" style="margin-left:4px">Salas por prioridad</p>`+
-   ss.map(({s,p,v})=>{const st=v&&v.fin?`<span class="tag t-grn">Cerrada · ${p.total} pts</span>`:v&&v.ini?`<span class="tag t-blu">En curso</span>`:'';const nQ=p.q.filter(x=>x.t==='Q').length,nT=p.q.length-nQ;
+   ${tN?`<div class="alerta" style="margin:0 0 12px">⚠ ${tN} productos con stock NEGATIVO en tus salas. Están marcados en cada sala para pedir el ajuste.</div>`:''}<p class="eyebrow" style="margin-left:4px">Salas por prioridad</p>`+
+   ss.map(({s,p,v})=>{const st=v&&v.fin?`<span class="tag t-grn">Cerrada · ${p.total} pts</span>`:v&&v.ini?`<span class="tag t-blu">En curso</span>`:'';const nQ=p.q.filter(x=>x.t==='Q').length,nT=p.q.filter(x=>x.t==='T').length,nN=p.q.filter(x=>x.t==='N').length;
      return `<div class="card sala" data-sala="${esc(s.k)}" tabindex="0"><div class="sc" style="background:${v&&v.fin?colorP(p.total):'var(--ink2)'}">${v&&v.fin?p.total:esc(s.cad==='CENCO'?s.cod:CADNOM[s.cad].slice(0,3).toUpperCase())}</div>
      <div><h3>${esc(s.n)}</h3><div class="m">${esc(s.cadn)} · ${esc(s.cod)}${s.jefe?' · Jefe: '+esc(s.jefe):''}</div>
-     <div class="tags">${st}${nQ?`<span class="tag t-red">${nQ} quiebres</span>`:''}${nT?`<span class="tag t-blu">${nT} con tránsito</span>`:''}${S.sap?(()=>{const n=p.q.filter(x=>{const d=pedidoDe(x);return d&&(d.t==='sp'||d.t==='rj')}).length;return n?`<span class="tag t-amb">${n} sin pedido</span>`:''})():''}${p.ex.length?`<span class="tag t-gry">${p.ex.length} exhib.</span>`:''}${p.pr.length?`<span class="tag t-gry">${p.pr.length} ofertas</span>`:''}</div></div><span class="go">›</span></div>`}).join('')||'<div class="card empty">No hay salas para este supervisor.</div>'}
-const PASOS=[['⚠️','Quiebres'],['📦','Góndola'],['🧱','Exhib.'],['🏷','Ofertas'],['🏁','Cierre']];
+     <div class="tags">${st}${nN?`<span class="tag t-red" style="background:#B0001F;color:#fff">⚠ ${nN} negativos</span>`:''}${nQ?`<span class="tag t-red">${nQ} quiebres</span>`:''}${nT?`<span class="tag t-blu">${nT} con tránsito</span>`:''}${S.sap?(()=>{const n=p.q.filter(x=>{const d=pedidoDe(x);return d&&(d.t==='sp'||d.t==='rj')}).length;return n?`<span class="tag t-amb">${n} sin pedido</span>`:''})():''}${p.ex.length?`<span class="tag t-gry">${p.ex.length} exhib.</span>`:''}${p.pr.length?`<span class="tag t-gry">${p.pr.length} ofertas</span>`:''}</div></div><span class="go">›</span></div>`}).join('')||'<div class="card empty">No hay salas para este supervisor.</div>'}
+const PASOS=[['⚠️','Quiebres'],['📦','Góndola'],['🧱','Exhib.'],['⚔️','Compet.'],['🏷','Ofertas'],['🏁','Cierre']];
 function vVisita(){
   if(!cur)return `<div class="card empty">Elige una sala en <b>Hoy</b> para iniciar la visita.<br><br><button class="btn pri" data-go="hoy">Ir a Hoy</button></div>`;
   const v=visita(cur.k),p=puntaje(cur);
   let h=`<div class="vhead"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><h2>${esc(cur.n)}</h2><div class="m">${esc(cur.cadn)} · ${esc(cur.cod)}${cur.jefe?' · Jefe de sala: '+esc(cur.jefe):''}</div></div><button class="btn sm" data-go="hoy" style="flex:none">Cambiar</button></div>
-   <div class="steps">${PASOS.map(([i,n],j)=>`<button class="step${paso===j+1?' on':''}" data-paso="${j+1}"><i>${i}</i><span>${n}</span>${j<4?`<div class="bar"><b style="width:${Math.round(p.prog[j]*100)}%"></b></div>`:''}</button>`).join('')}</div></div>`;
+   <div class="steps">${PASOS.map(([i,n],j)=>`<button class="step${paso===j+1?' on':''}" data-paso="${j+1}"><i>${i}</i><span>${n}</span>${j<5?`<div class="bar"><b style="width:${Math.round(p.prog[j]*100)}%"></b></div>`:''}</button>`).join('')}</div></div>`;
   if(!v.ini){v.ini=new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});guardar('visits')}
-  h+=[null,p1,p2,p3,p4,p5][paso](v,p);
-  if(paso<5)h+=`<div class="row" style="margin-top:4px">${paso>1?`<button class="btn" data-paso="${paso-1}">‹ Anterior</button>`:''}<button class="btn pri" data-paso="${paso+1}" style="flex:1">Siguiente: ${PASOS[paso][1]} ›</button></div>`;
+  h+=[null,p1,p2,p3,pComp,p4,p5][paso](v,p);
+  if(paso<6)h+=`<div class="row" style="margin-top:4px">${paso>1?`<button class="btn" data-paso="${paso-1}">‹ Anterior</button>`:''}<button class="btn pri" data-paso="${paso+1}" style="flex:1">Siguiente: ${PASOS[paso][1]} ›</button></div>`;
   if(paso===2)h+=`<button class="fab" data-act="scan" aria-label="Escanear">📷</button>`;
   return h}
 function p1(v,p){const q=p.q;q.forEach(x=>{x.ped=pedidoDe(x)});const nSP=q.filter(x=>x.ped&&(x.ped.t==='sp'||x.ped.t==='rj')).length,fil=f1q==='todos'?q:f1q==='SP'?q.filter(x=>x.ped&&(x.ped.t==='sp'||x.ped.t==='rj')):q.filter(x=>x.t===f1q);const pO={sp:0,rj:1,pp:2,tr:3};
-  return `<div class="card"><p class="eyebrow">Paso 1 · Quiebres</p><h2>${q.length?`${q.filter(x=>!v.q[x.id]).length} quiebres por gestionar`:'Sin quiebres en el stock de hoy'}</h2><p class="mut" style="margin:0 0 10px">Solo productos con stock 0. El stock bajo lo ves al escanear en Góndola.</p>
+  return `<div class="card"><p class="eyebrow">Paso 1 · Quiebres</p><h2>${q.length?`${q.filter(x=>!v.q[x.id]).length} quiebres por gestionar`:'Sin quiebres en el stock de hoy'}</h2><p class="mut" style="margin:0 0 10px">Productos con stock 0 o negativo. El stock bajo lo ves al escanear en Góndola.</p>${q.some(x=>x.t==='N')?`<div class="alerta">⚠ ${q.filter(x=>x.t==='N').length} productos con <b>stock NEGATIVO</b>: es un error de inventario. Pide el ajuste al jefe de sala hoy.</div>`:''}
   <div class="chips"><button class="chip${f1q==='todos'?' on':''}" data-f1="todos">Todos ${q.length}</button>${Object.keys(TQ).map(t=>{const n=q.filter(x=>x.t===t).length;return n?`<button class="chip${f1q===t?' on':''}" data-f1="${t}">${TQ[t].n} ${n}</button>`:''}).join('')}${S.sap?`<button class="chip${f1q==='SP'?' on':''}" data-f1="SP">❗ Sin pedido o rechazado ${nSP}</button>`:''}</div>${S.sap?'':'<p class="mut" style="margin:0 0 6px">Carga el SAP en Datos para ver si cada quiebre tiene pedido en camino.</p>'}
-  ${fil.sort((a,b)=>(!!v.q[a.id])-(!!v.q[b.id])||(a.ped?pO[a.ped.t]:0)-(b.ped?pO[b.ped.t]:0)||'QT'.indexOf(a.t)-'QT'.indexOf(b.t)||sortG(gLab(gStock(a)),gLab(gStock(b))))
+  ${fil.sort((a,b)=>(!!v.q[a.id])-(!!v.q[b.id])||(a.ped?pO[a.ped.t]:0)-(b.ped?pO[b.ped.t]:0)||'NQT'.indexOf(a.t)-'NQT'.indexOf(b.t)||sortG(gLab(gStock(a)),gLab(gStock(b))))
    .map(x=>{const d=v.q[x.id];return `<div class="it${d?' done':''}"><div><span class="tag ${TQ[x.t].c}">${TQ[x.t].n}</span> <span class="mut">${esc(gLab(gStock(x)))}</span>${x.ped?`<br><span class="tag ${x.ped.c}" style="margin-top:4px">${esc(x.ped.n)}</span>`:''}<br><b>${esc(x.d)}</b><div class="m">EAN ${esc(x.e)}</div></div>
    <div class="num"><div class="sv"><span>Stock</span><b>${f1(x.st)}</b></div><div class="sv"><span>Tránsito</span><b>${f1(x.tr||0)}</b></div></div>
-   <div class="acts">${d?`<span class="tag ${d.e==='ok'?'t-grn':'t-red'}">${d.e==='ok'?'✓ Gestionado':'✕ '+esc(d.m)}</span><button class="opt" data-q="${esc(x.id)}" data-qv="">Deshacer</button>`:`<button class="opt" data-q="${esc(x.id)}" data-qv="ok">✓ Repuesto / pedido</button><select class="opt" data-qm="${esc(x.id)}" style="width:auto"><option value="">✕ No se pudo…</option>${['Sin stock en bodega','Producto bloqueado','Sin espacio','Stock fantasma','Otro'].map(m=>`<option>${m}</option>`).join('')}</select>`}</div></div>`}).join('')||'<div class="empty">Nada en este filtro.</div>'}</div>`}
+   <div class="acts">${d?`<span class="tag ${d.e==='ok'?'t-grn':'t-red'}">${d.e==='ok'?'✓ Gestionado':'✕ '+esc(d.m)}</span><button class="opt" data-q="${esc(x.id)}" data-qv="">Deshacer</button>`:`<button class="opt" data-q="${esc(x.id)}" data-qv="ok">${x.t==='N'?'✓ Ajuste solicitado':'✓ Repuesto / pedido'}</button><select class="opt" data-qm="${esc(x.id)}" style="width:auto"><option value="">✕ No se pudo…</option>${['Sin stock en bodega','Producto bloqueado','Sin espacio','Stock fantasma','Otro'].map(m=>`<option>${m}</option>`).join('')}</select>`}</div></div>`}).join('')||'<div class="empty">Nada en este filtro.</div>'}</div>`}
 function filaProd(r,v){const sc=v.scan[r.e],q0=!(r.st>0);
   return `<div class="it ${sc?'found':q0?'qb':'pend'}"><div>${q0&&!sc?'<span class="tag t-red">Quiebre</span> ':''}<b>${esc(r.d)}</b><div class="m">${esc(r.s||r.c)} · EAN ${esc(r.e)}${sc?` · <b style="color:var(--green)">✓ ${esc(hora(sc))}</b>`:''}</div></div>
    <div class="num"><div class="sv"><span>Stock</span><b>${f1(r.st)}</b></div><div class="sv"><span>Tránsito</span><b>${f1(r.tr||0)}</b></div></div>
@@ -346,17 +390,23 @@ function p3(v,p){const ex=p.ex,by={};ex.forEach(x=>{const e=gExh(x).e;(by[e]=by[
     <div class="acts">${['si','par','no'].map(k=>`<button class="opt${o.e===k?' s-'+(k==='si'?'ok':k):''}" data-ex="${esc(x.id)}" data-exv="${k}">${{si:'✓ Implementada',par:'◐ Parcial',no:'✕ No'}[k]}</button>`).join('')}${fotoBtn('exh',x.id,o)}
     ${o.e==='no'||o.e==='par'?`<select class="opt" data-exm="${esc(x.id)}" style="width:auto"><option value="">Motivo…</option>${['Sin espacio','Sala no autoriza','Sin producto','Falta material POP','Otra marca en el espacio','Otro'].map(m=>`<option${o.m===m?' selected':''}>${m}</option>`).join('')}</select>`:''}</div></div>`}).join('')}</div>`).join('')}
 const gPr=x=>gLab(gProm(x));
-function p4(v,p){if(!S.promo)return `<div class="card"><p class="eyebrow">Paso 4 · Ofertas y carteles</p><h2>Carga el Excel de promociones en Datos</h2></div>`;
+function p4(v,p){if(!S.promo)return `<div class="card"><p class="eyebrow">Paso 5 · Ofertas y carteles</p><h2>Carga el Excel de promociones en Datos</h2></div>`;
   const pr=p.pr,bs=[...new Set((S.promo||[]).map(x=>x.b))].sort(),gs=[...new Set(pr.map(gPr))].sort(sortG);if(f4.g&&!gs.includes(f4.g))f4={g:'',sub:''};
   let l=pr.filter(x=>!f4.g||gPr(x)===f4.g);const subs=f4.g?[...new Set(l.map(x=>gProm(x).sub).filter(Boolean))].sort():[];if(f4.sub)l=l.filter(x=>gProm(x).sub===f4.sub);
   const sel=`<select id="band" aria-label="Bandera" style="margin:8px 0 0">${bs.map(b=>`<option${b===bandDe(cur)?' selected':''}>${b}</option>`).join('')}${bs.includes(bandDe(cur))?'':`<option selected value="">Elige la bandera…</option>`}</select>`;
   const by={};l.forEach(x=>{const e=gProm(x).e;(by[e]=by[e]||[]).push(x)});
-  return `<div class="card"><p class="eyebrow">Paso 4 · Ofertas y carteles</p><h2>${pr.length?`${pr.filter(x=>v.of[x.id]).length} de ${pr.length} revisadas`:'Sin ofertas para esta bandera'}</h2>${sel}
+  const hasPrev=pr.some(x=>x.pl!==undefined),sm={};pr.forEach(x=>{const g=gPr(x),r=varDe(x);sm[g]=sm[g]||{n:0,c:0,s:0};sm[g].n++;if(r!=null){sm[g].c++;sm[g].s+=r}});
+  const resumen=hasPrev?`<p class="eyebrow" style="margin-top:12px">Precio vs. año pasado${pr.find(x=>x.pl)?' · '+esc(pr.find(x=>x.pl).pl):''}</p><table class="vt"><thead><tr><th>Categoría</th><th>Comparadas</th><th>VAR prom.</th></tr></thead><tbody>${Object.keys(sm).sort(sortG).map(g=>{const d=sm[g],r=d.c?d.s/d.c:null;return `<tr><td>${esc(g.replace('ANDINA · ',''))}</td><td>${d.c}/${d.n}</td><td style="color:${colVar(r)};font-weight:800">${r==null?'–':fmtVar(r)}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut" style="margin:8px 0 0">Para comparar con el año pasado, vuelve a cargar el Excel de promociones en Datos.</p>';
+  return `<div class="card"><p class="eyebrow">Paso 5 · Ofertas y carteles</p><h2>${pr.length?`${pr.filter(x=>v.of[x.id]).length} de ${pr.length} revisadas`:'Sin ofertas para esta bandera'}</h2>${sel}
    ${gs.length?`<select id="f4g" aria-label="Categoría" style="margin-top:8px"><option value="">Todas las categorías (${pr.length})</option>${gs.map(g=>`<option${g===f4.g?' selected':''}>${esc(g)} (${pr.filter(x=>gPr(x)===g).length})</option>`).join('')}</select>`:''}
    ${subs.length>1?`<div class="chips" style="margin-top:8px"><button class="chip${!f4.sub?' on':''}" data-f4s="">Todas</button>${subs.map(s=>`<button class="chip${f4.sub===s?' on':''}" data-f4s="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
-   ${pr.some(x=>x.v)?'<p class="mut" style="margin:8px 0 0">⚠ El Excel no tiene hoja vigente para esta bandera: se muestra la última publicada.</p>':''}</div>`+
-  EMP_ORD.filter(e=>by[e]).map(e=>`<div class="card"><p class="eyebrow">${EMP_N[e]} · ${by[e].length}</p>${by[e].sort((a,b)=>e==='ANDINA'?gPr(a).localeCompare(gPr(b)):0).map(x=>{const o=v.of[x.id]||{},g=gProm(x);return `<div class="it"><div>${g.cat&&g.cat!=='OTROS'?`<span class="tag t-gry">${esc(g.cat)}${g.sub?' · '+esc(g.sub):''}</span><br>`:''}<b>${esc(x.t.split('$')[0].replace(/\b\d+\s*x\s*$/i,'').trim())}</b><div class="m">${esc(x.camp||'')} · ${esc(x.d)} al ${esc(x.h)}</div></div><div class="num"><b style="font-size:16px;color:var(--red)">${esc(x.pr)}</b></div>
-    <div class="acts">${[['ok','✓ Con cartel'],['no','✕ Falta cartel'],['na','No aplica']].map(([k,t])=>`<button class="opt${o.e===k?' s-'+k:''}" data-of="${esc(x.id)}" data-ofv="${k}">${t}</button>`).join('')}${fotoBtn('of',x.id,o)}</div></div>`}).join('')}</div>`).join('')}
+   ${pr.some(x=>x.v)?'<p class="mut" style="margin:8px 0 0">⚠ El Excel no tiene hoja vigente para esta bandera: se muestra la última publicada.</p>':''}${resumen}</div>`+
+  EMP_ORD.filter(e=>by[e]).map(e=>`<div class="card"><p class="eyebrow">${EMP_N[e]} · ${by[e].length}</p>${by[e].sort((a,b)=>e==='ANDINA'?gPr(a).localeCompare(gPr(b)):0).map(x=>{const o=v.of[x.id]||{},g=gProm(x),ef=effPr(x),fx=ef!==x.pr,r=varDe(x);
+   return `<div class="it"><div>${g.cat&&g.cat!=='OTROS'?`<span class="tag t-gry">${esc(g.cat)}${g.sub?' · '+esc(g.sub):''}</span><br>`:''}<b>${esc(x.t.split('$')[0].replace(/\b\d+\s*x\s*$/i,'').trim())}</b><div class="m">${esc(x.camp||'')} · ${esc(x.d)} al ${esc(x.h)}</div>
+     ${x.pl!==undefined?(x.pa?`<div class="pvs"><span>Año pasado <b>${esc(x.pa)}</b></span><span style="color:${colVar(r)};font-weight:900">VAR ${fmtVar(r)}${r!=null&&Math.abs(r)>.5?' ⚠ revisar':''}</span></div>`:'<div class="pvs"><span class="mut">Sin oferta comparable el año pasado</span></div>'):''}</div>
+    <div class="num"><b style="font-size:16px;color:var(--red)">${esc(ef)}</b>${fx?`<div class="m" style="color:var(--blue)">corregido<br>era ${esc(x.pr)}</div>`:''}</div>
+    ${editFix===x.id?`<div class="acts"><input type="text" id="fixIn" inputmode="numeric" value="${esc(ef)}" placeholder="Ej: $3.990 o 2x $5.000" style="flex:1;min-height:40px"><button class="opt s-ok" data-fixsave="${esc(x.id)}">Guardar</button>${fx?`<button class="opt" data-fixdel="${esc(x.id)}">Quitar corrección</button>`:''}<button class="opt" data-fixno="1">Cancelar</button></div>`:''}
+    <div class="acts">${[['ok','✓ Con cartel'],['no','✕ Falta cartel'],['na','No aplica']].map(([k,t])=>`<button class="opt${o.e===k?' s-'+k:''}" data-of="${esc(x.id)}" data-ofv="${k}">${t}</button>`).join('')}${fotoBtn('of',x.id,o)}<button class="opt" data-fix="${esc(x.id)}">✏️ Precio</button></div></div>`}).join('')}</div>`).join('')}
 function p5(v,p){const C=2*Math.PI*52,pend=[];
   const qp=p.q.filter(x=>!v.q[x.id]).length;if(qp)pend.push(`${qp} quiebres sin gestionar`);const nf=p.sk.length-p.sc;if(nf)pend.push(`${nf} productos con stock no encontrados en góndola`);
   const exn=p.ex.filter(x=>(v.exh[x.id]||{}).e==='no').length,exs=p.ex.filter(x=>!v.exh[x.id]).length;if(exn)pend.push(`${exn} exhibiciones no implementadas`);if(exs)pend.push(`${exs} exhibiciones sin revisar`);
@@ -369,6 +419,7 @@ function p5(v,p){const C=2*Math.PI*52,pend=[];
    <div class="bars">${p.part.map(x=>`<div class="b"><span>${x.n}<small>${f1(x.a)} de ${x.b} · vale ${x.w} pts</small></span><span class="tr"><i style="width:${Math.round(x.v*100)}%;background:${colorP(x.v*100)}"></i></span><span style="text-align:right">${Math.round(x.v*100)}%</span></div>`).join('')}</div></div>
    <p class="eyebrow" style="color:rgba(255,255,255,.7);margin-top:16px">Detalle por empresa y categoría</p>
    <div style="overflow-x:auto"><table class="dg"><thead><tr><th></th><th>Góndola</th><th>Quiebres</th><th>Exhib.</th><th>Carteles</th></tr></thead><tbody>${dg.map(d=>`<tr><td>${esc(d.g.replace('ANDINA · ',''))}${d.g.startsWith('ANDINA')?'<small>Andina</small>':''}</td><td>${pc(d.gE,d.gT)}</td><td>${pc(d.qG,d.qT)}</td><td>${pc(d.eOk,d.eT)}</td><td>${pc(d.cOk,d.cT)}</td></tr>`).join('')}</tbody></table></div>
+   ${(()=>{const C=compRes(v);if(!(C.n+C.c))return '';return `<p class="eyebrow" style="color:rgba(255,255,255,.7);margin-top:16px">Exhibiciones vs. competencia</p><div class="row" style="flex-wrap:nowrap;gap:12px"><b style="font-size:30px;color:${colC(C.pc)}">${Math.round(C.pc*100)}%</b><span class="mut">${txtC(C.pc)} · nuestras ${C.n} · competencia ${C.c}</span></div>${C.rows.filter(r=>r.n+r.c).map(r=>`<div class="bars"><div class="b"><span>${esc(r.cat)}<small>${r.n} vs ${r.c}</small></span><span class="tr"><i style="width:${Math.round(r.pc*100)}%;background:${colC(r.pc)}"></i></span><span style="text-align:right">${Math.round(r.pc*100)}%</span></div></div>`).join('')}`})()}
    <p class="eyebrow" style="color:rgba(255,255,255,.7);margin-top:14px">Pendientes</p>${pend.length?pend.map(x=>`<div style="font-size:14px;margin:3px 0">• ${esc(x)}</div>`).join(''):'<div style="font-size:14px">✓ Sala sin pendientes</div>'}
    <p class="mut" style="margin:12px 0 0;font-size:12px">Puntaje de 0 a 100: quiebres 25 pts · góndola 25 · exhibiciones 30 · carteles 20${fotos?` · ${fotos} fotos de evidencia`:''}</p></div>
    <div class="card"><div class="row"><button class="btn ok" id="btnCerrar" style="flex:1">${v.fin?'✓ Visita cerrada '+esc(v.fin):'🏁 Cerrar visita'}</button><button class="btn pri" id="btnXls" style="flex:1">⬇ Excel completo</button></div><p class="mut" style="margin:8px 0 0">Para enviar el resumen, toma un pantallazo de la tarjeta de arriba.</p><div class="msg" id="msgX"></div></div>
@@ -448,7 +499,8 @@ function excel(){const v=visita(cur.k),p=puntaje(cur),wb=XLSX.utils.book_new(),A
   const eo={'NO ENCONTRADO':0,'Encontrado':1,'Quiebre (stock 0)':2};
   A('Góndola',xHoja([['Estado','Empresa','Categoría','Subcategoría','EAN','Producto','Stock','Tránsito','Hora escaneo'],...p.all.map(r=>[v.scan[r.e]?'Encontrado':r.st>0?'NO ENCONTRADO':'Quiebre (stock 0)',...st(gStock(r)),r.s,eanN(r.e),r.d,r.st,r.tr||0,v.scan[r.e]?hora(v.scan[r.e]):'']).sort((a,b)=>eo[a[0]]-eo[b[0]]||ordP(a.slice(1),b.slice(1))||String(a[5]).localeCompare(String(b[5])))],[16,10,16,18,15,42,8,9,12]));
   A('Exhibiciones',xHoja([['Empresa','Categoría','Campaña','Tipo','Ubicación','Productos','Cantidad','Desde','Hasta','Estado','Motivo','Foto'],...p.ex.map(x=>{const o=v.exh[x.id]||{};return[...st(gExh(x)),x.camp,x.tipo,x.ubi,x.prod,x.cant,x.d,x.h,{si:'Implementada',par:'Parcial',no:'No implementada'}[o.e]||'Sin revisar',o.m||'',o.f?'Sí':'']}).sort(ordP)],[10,14,22,12,22,50,8,11,11,14,18,5]));
-  A('Ofertas',xHoja([['Empresa','Categoría','Subcategoría','Campaña','Oferta','Precio','Vigencia','Cartel','Foto'],...p.pr.map(x=>{const o=v.of[x.id]||{},g=gProm(x);return[...st(g),g.sub,x.camp,x.t,x.pr,x.d+' al '+x.h,{ok:'Con cartel',no:'FALTA CARTEL',na:'No aplica'}[o.e]||'Sin revisar',o.f?'Sí':'']}).sort(ordP)],[10,14,10,24,40,12,22,13,5]));
+  A('Ofertas',xHoja([['Empresa','Categoría','Subcategoría','Campaña','Oferta','Precio hoy','Corregido en sala','Precio año pasado','VAR %','Oferta año pasado','Vigencia','Cartel','Foto'],...p.pr.map(x=>{const o=v.of[x.id]||{},g=gProm(x),ef=effPr(x),r=varDe(x);return[...st(g),g.sub,x.camp,x.t,ef,ef!==x.pr?'Sí (era '+x.pr+')':'',x.pa||'',r==null?'':r,x.pt||'',x.d+' al '+x.h,{ok:'Con cartel',no:'FALTA CARTEL',na:'No aplica'}[o.e]||'Sin revisar',o.f?'Sí':'']}).sort(ordP)],[10,14,10,24,40,12,16,14,9,40,22,13,5],[8]));
+  {const C=compRes(v);A('Competencia',xHoja([['Categoría','Nuestras','Competencia','% nuestro','Resultado'],...C.rows.filter(r=>r.n+r.c).map(r=>[r.cat,r.n,r.c,r.pc,txtC(r.pc)]),['TOTAL SALA',C.n,C.c,C.pc==null?'':C.pc,txtC(C.pc)],[],['Detalle competencia'],['Categoría','Empresa','Tipo','Foto'],...C.rows.flatMap(r=>r.det.map(d=>[r.cat,d.emp,d.tipo,d.f?'Sí':'']))],[18,12,13,11,12],[3]))}
   const nombre=`Visita_${cur.cod}_${hoyISO()}.xlsx`;try{XLSX.writeFile(wb,nombre);$('#msgX').className='msg';$('#msgX').textContent='Excel descargado: '+nombre}catch(e){$('#msgX').className='msg err';$('#msgX').textContent='No se pudo descargar aquí. Abre la app desde su link.'}}
 
 /* ---------- eventos ---------- */
@@ -470,6 +522,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(d.sc){if(d.scv==='1'){if(!v.scan[d.sc]){v.scan[d.sc]=Date.now();bip('ok')}}else delete v.scan[d.sc];guardar('visits');if(d.keep){t.outerHTML='<span class="tag t-grn">✓ Encontrado</span>';return}render(true);return}
   if(d.ex){const o=v.exh[d.ex]||{};o.e=o.e===d.exv?undefined:d.exv;if(!o.e&&!o.f)delete v.exh[d.ex];else v.exh[d.ex]=o;v.exhMes[d.ex]=v.exh[d.ex];guardar('visits');render(true);return}
   if(d.of){const o=v.of[d.of]||{};o.e=o.e===d.ofv?undefined:d.ofv;if(!o.e&&!o.f)delete v.of[d.of];else v.of[d.of]=o;guardar('visits');render(true);return}
+  if(d.cmp){const[c,f,dd]=d.cmp.split('|');v.comp=v.comp||{};const o=v.comp[c]=v.comp[c]||{n:0,c:0,det:[]};o[f]=Math.max(0,(o[f]||0)+(+dd));if(f==='c'&&o.c<(o.det||[]).length)o.c=o.det.length;guardar('visits');render(true);return}
+  if(d.cmpadd){v.comp=v.comp||{};const o=v.comp[d.cmpadd]=v.comp[d.cmpadd]||{n:0,c:0,det:[]};o.det=o.det||[];o.det.push({emp:EMPS_COMP[0],tipo:TIPOS_COMP[0]});o.c=Math.max(o.c||0,o.det.length);guardar('visits');render(true);return}
+  if(d.cmpdel){const[c,i]=d.cmpdel.split('|');const o=v.comp[c];if(o&&o.det){o.det.splice(+i,1)}guardar('visits');render(true);return}
+  if(d.fix){editFix=d.fix;render(true);setTimeout(()=>{const i=$('#fixIn');if(i){i.focus();i.select()}},50);return}
+  if(d.fixno){editFix=null;render(true);return}
+  if(d.fixsave||d.fixdel){const x=(S.promo||[]).find(o=>o.id===(d.fixsave||d.fixdel));if(x){S.promoFix=S.promoFix||{};if(d.fixdel)delete S.promoFix[fixKey(x)];else{let val=($('#fixIn').value||'').trim();if(/^\d[\d.]*$/.test(val)){const mq=String(x.pr).match(/^\s*(\d+)\s*x/i);val=(mq?mq[1]+'x ':'')+'$'+Number(val.replace(/\./g,'')).toLocaleString('es-CL')}if(val&&val!==x.pr)S.promoFix[fixKey(x)]=val;else delete S.promoFix[fixKey(x)]}await guardar('promoFix')}editFix=null;render(true);return}
   if(d.foto){fotoDest={tipo:d.foto,id:d.id};$('#fotoIn').click();return}
   if(t.id==='btnCloseScan')cerrarScan();else if(t.id==='btnQ2')buscar($('#q2').value);else if(t.id==='btnVoz')voz();
   else if(t.id==='btnTorch'&&trk){torch=!torch;try{await trk.applyConstraints({advanced:[{torch}]})}catch(x){}}
@@ -485,8 +543,9 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;const 
   else if(t.id==='f4g'){f4={g:t.value.replace(/ \(\d+\)$/,''),sub:''};render(true)}
   else if(t.id==='band'){v.band=t.value;f4={g:'',sub:''};guardar('visits');render(true)}
   else if(d.qm&&t.value){v.q[d.qm]={e:'no',m:t.value};guardar('visits');render(true)}
+  else if(d.cmpe){const[c,i,f]=d.cmpe.split('|');const o=v.comp&&v.comp[c];if(o&&o.det&&o.det[+i]){o.det[+i][f]=t.value;guardar('visits')}}
   else if(d.exm){const o=v.exh[d.exm]||{};o.m=t.value;v.exh[d.exm]=o;v.exhMes[d.exm]=o;guardar('visits')}
-  else if(t.id==='fotoIn'&&t.files[0]&&fotoDest){try{const f=await comprimir(t.files[0]);const box=fotoDest.tipo==='exh'?v.exh:v.of;const o=box[fotoDest.id]||{};o.f=f;box[fotoDest.id]=o;if(fotoDest.tipo==='exh')v.exhMes[fotoDest.id]=o;await guardar('visits');render(true)}catch(x){}t.value=''}
+  else if(t.id==='fotoIn'&&t.files[0]&&fotoDest){try{const f=await comprimir(t.files[0]);if(fotoDest.tipo==='cmp'){const[c,i]=fotoDest.id.split('|');const o=v.comp&&v.comp[c];if(o&&o.det&&o.det[+i])o.det[+i].f=f;await guardar('visits');render(true);t.value='';return}const box=fotoDest.tipo==='exh'?v.exh:v.of;const o=box[fotoDest.id]||{};o.f=f;box[fotoDest.id]=o;if(fotoDest.tipo==='exh')v.exhMes[fotoDest.id]=o;await guardar('visits');render(true)}catch(x){}t.value=''}
   else if(t.id==='fileDia'&&t.files.length){await cargarDia(t.files);t.value=''}
   else if(t.id==='fileIn'&&t.files[0]){const m=$('#msgD');m.className='msg';m.textContent='Leyendo…';
     try{const wb=await leer(t.files[0]);if(pick==='mae'){const x=pMaestro(wb);if(!x)throw 'El maestro necesita las columnas SKU ANDINA, EAN y CATEGORIA.';S.mae=x}else if(pick==='base')S.base=pBase(wb);else if(pick==='stock'){S.stock=pStock(wb);S.stockF=t.files[0].name}else if(pick==='exh')S.exh=pExh(wb);else if(pick==='promo')S.promo=pPromo(wb);
@@ -497,7 +556,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q2')b
 document.addEventListener('input',async e=>{if(e.target.id==='zoom'&&trk){try{await trk.applyConstraints({advanced:[{zoom:+e.target.value}]})}catch(x){}}});
 
 /* ---------- inicio ---------- */
-(async()=>{for(const k of ['base','stock','exh','promo','cfg','stockF','mae','sap','sapF','stockI']){try{const x=await DB.get(k);if(x!=null)S[k]=x}catch(e){}}try{V=(await DB.get('visits'))||{}}catch(e){}S.cfg=S.cfg||{sup:''};
+(async()=>{for(const k of ['base','stock','exh','promo','cfg','stockF','mae','sap','sapF','stockI','promoFix']){try{const x=await DB.get(k);if(x!=null)S[k]=x}catch(e){}}try{V=(await DB.get('visits'))||{}}catch(e){}S.cfg=S.cfg||{sup:''};
   if(!S.base||!S.stock)view='datos';render()})();
 window.__s360={S,get V(){return V},pBase,pStock,pExh,pPromo,render,set cur(x){cur=x},puntaje,setView:x=>{view=x}};
 }
