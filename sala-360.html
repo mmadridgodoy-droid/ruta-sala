@@ -108,7 +108,7 @@ table.vt{width:100%;border-collapse:collapse;font-size:13px}table.vt th{font-siz
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.3 · 16-12-2026</span></div></header>
+<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.4 · 16-12-2026</span></div></header>
 <main id="main"></main>
 <nav class="nav" id="nav"><div class="in">
   <button class="tab on" data-v="hoy">🏠<span>Hoy</span></button>
@@ -268,7 +268,7 @@ const colVar=r=>r==null?'var(--mut)':r<=0?'var(--green)':'var(--red)';
 let editFix=null;
 
 /* ---------- modelo de sala ---------- */
-const SALAS_EXCL=new Set(['CENCO|1','SMU|3045']);/* Easy IV Región y M10 Victoria: cerradas o sin visita */
+const SALAS_EXCL=new Set(['CENCO|1','CENCO|2','SMU|3045']);/* Easy IV Región y M10 Victoria: cerradas o sin visita */
 const salas=()=>(S.base||[]).filter(s=>!SALAS_EXCL.has(s.k)&&(!S.cfg.sup||H(s.sup)===H(S.cfg.sup)));
 const stockDe=k=>(S.stock||[]).filter(r=>r.k===k);
 const exhDe=k=>(S.exh||[]).filter(x=>x.k===k);

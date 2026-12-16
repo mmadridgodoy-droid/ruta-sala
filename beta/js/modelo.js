@@ -30,7 +30,7 @@ const colVar=r=>r==null?'var(--mut)':r<=0?'var(--green)':'var(--red)';
 let editFix=null;
 
 /* ---------- modelo de sala ---------- */
-const SALAS_EXCL=new Set(['CENCO|1','SMU|3045']);/* Easy IV Región y M10 Victoria */
+const SALAS_EXCL=new Set(['CENCO|1','CENCO|2','SMU|3045']);/* Easy IV Región y M10 Victoria */
 const salas=()=>(S.base||[]).filter(s=>!SALAS_EXCL.has(s.k)&&(!S.cfg.sup||H(s.sup)===H(S.cfg.sup)));
 const stockDe=k=>(S.stock||[]).filter(r=>r.k===k);
 const exhDe=k=>(S.exh||[]).filter(x=>x.k===k);
