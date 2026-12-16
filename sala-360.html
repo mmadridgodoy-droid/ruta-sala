@@ -108,7 +108,7 @@ table.vt{width:100%;border-collapse:collapse;font-size:13px}table.vt th{font-siz
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.1 · 15-12-2026</span></div></header>
+<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.2 · 15-12-2026</span></div></header>
 <main id="main"></main>
 <nav class="nav" id="nav"><div class="in">
   <button class="tab on" data-v="hoy">🏠<span>Hoy</span></button>
@@ -288,7 +288,7 @@ function catTxt(t){t=H(t);
   if(/GUALLARAUCO|\bGLL\b|LIMONADA/.test(t))return['GUALLARAUCO',''];
   if(/MONSTER|ENERG|\bBURN\b/.test(t))return['ENERGÉTICOS',''];
   if(/POWERADE|FASTLYTE|ISOTON/.test(t))return['ISOTÓNICOS',''];
-  if(/DEL VALLE|JUGO|NECTAR|FRUGO/.test(t))return['JUGOS',''];
+  if(/DEL VALLE|JUGO|NECTAR|FRUGO|\bADES\b|\bADV\b/.test(t))return['JUGOS',''];
   if(/BENEDICTINO|VITAL|AQUARIUS|VITAMINWATER|\bAGUA\b/.test(t))return['AGUAS',''];
   if(/SABOR|FANTA|SPRITE|INCA|NORDIC|SCHWEPPES|QUATRO|CANADA DRY|LIMON SODA|BILZ|\bPAP\b/.test(t)&&!/COLAS? Y SABOR/.test(t))return['SSD','SABORES'];
   if(/COLA|CCZZ|\bCCL\b|COCA|\bPET\b|LATA|\bRP\b/.test(t))return['SSD',/SABOR/.test(t)?'':'COLAS'];
@@ -296,7 +296,7 @@ function catTxt(t){t=H(t);
 function gStock(r){if(!r._g){const c=H(r.c),s=H(r.s);let e='ANDINA',cat='',sub='';
   if(/^ABI$|CERVEZA/.test(c))e='ABI';else if(c==='CAPEL')e='CAPEL';else if(c==='VSR'||c==='SANTA RITA')e='VSR';
   else if(/^SSD|^COLAS$|^SABORES$/.test(c)){cat='SSD';sub=/SABOR/.test(c+' '+s)?'SABORES':/COLA/.test(c+' '+s)?'COLAS':''}
-  else if(/ENERG/.test(c))cat='ENERGÉTICOS';else if(/ISOTON/.test(c))cat='ISOTÓNICOS';else if(!c||/SIN CATEG/.test(c))cat='OTROS';else cat=c;
+  else if(/^AD[EV]S?$|JUGO/.test(c))cat='JUGOS';else if(/ENERG/.test(c))cat='ENERGÉTICOS';else if(/ISOTON/.test(c))cat='ISOTÓNICOS';else if(!c||/SIN CATEG/.test(c))cat='OTROS';else cat=c;
   r._g={e,cat,sub}}return r._g}
 function gExh(x){if(!x._g){let e={'ANDINA':'ANDINA','ABI':'ABI','SANTA RITA':'VSR','VSR':'VSR','CAPEL':'CAPEL'}[H(x.prov)]||'ANDINA';const d=empTxt(x.prod||x.ubi);if(e==='ANDINA'&&d)e=d;
   const[cat,sub]=e==='ANDINA'?catTxt(x.prod+' '+x.ubi):['',''];x._g={e,cat,sub}}return x._g}

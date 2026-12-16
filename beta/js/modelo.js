@@ -7,14 +7,14 @@ function compRes(v){const c=v.comp||{};let n=0,k=0;const rows=CATS_COMP.map(cat=
 const colC=pc=>pc==null?'var(--mut)':pc>=.5?'var(--green)':pc>=.35?'var(--amber)':'var(--red)';
 const txtC=pc=>pc==null?'Sin datos':pc>=.5?'Ganamos':pc>=.35?'Parejo':'Perdemos';
 function pComp(v,p){const R=compRes(v);
-  return `<div class="card"><p class="eyebrow">Paso 4 · Competencia</p><h2>Exhibiciones: nosotros vs. competencia</h2>
+  return `<div class="card"><p class="eyebrow">Paso 5 · Competencia</p><h2>Exhibiciones: nosotros vs. competencia</h2>
    <div class="row" style="flex-wrap:nowrap;gap:14px;margin:6px 0 4px"><div class="cbig" style="color:${colC(R.pc)}">${R.pc==null?'–':Math.round(R.pc*100)+'%'}</div><div><b>${txtC(R.pc)}</b><div class="mut">Nuestras ${R.n} · Competencia ${R.c}</div><div class="mut" style="font-size:12px">% de las exhibiciones de la sala que son nuestras</div></div></div>
-   <p class="mut" style="margin:6px 0 0">Cuenta con + y − cada exhibición por categoría. El detalle de la competencia (empresa, tipo y foto) es opcional.</p></div>`+
+   <p class="mut" style="margin:6px 0 0">Cuenta con + y − cada exhibición por categoría. El detalle de la competencia (empresa, marca, tipo y foto) es opcional.</p></div>`+
   R.rows.map(r=>{const t=r.n+r.c;return `<div class="card cc"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${esc(r.cat)}</b><span style="font-weight:900;color:${colC(r.pc)}">${r.pc==null?'':Math.round(r.pc*100)+'% · '+txtC(r.pc)}</span></div>
    ${t?`<div class="cbar"><i style="width:${r.n/t*100}%"></i></div>`:''}
    <div class="ccr"><span>🟢 Nuestras</span><button class="opt" data-cmp="${esc(r.cat)}|n|-1" aria-label="Restar">−</button><b>${r.n}</b><button class="opt" data-cmp="${esc(r.cat)}|n|1" aria-label="Sumar">+</button></div>
    <div class="ccr"><span>🔴 Competencia</span><button class="opt" data-cmp="${esc(r.cat)}|c|-1" aria-label="Restar">−</button><b>${r.c}</b><button class="opt" data-cmp="${esc(r.cat)}|c|1" aria-label="Sumar">+</button></div>
-   ${r.det.map((d,i)=>`<div class="cdet"><select class="opt" data-cmpe="${esc(r.cat)}|${i}|emp">${EMPS_COMP.map(e=>`<option${d.emp===e?' selected':''}>${e}</option>`).join('')}</select><select class="opt" data-cmpe="${esc(r.cat)}|${i}|tipo">${TIPOS_COMP.map(e=>`<option${d.tipo===e?' selected':''}>${e}</option>`).join('')}</select>${d.f?`<img class="thumb" src="${d.f}" alt="Foto">`:''}<button class="opt" data-foto="cmp" data-id="${esc(r.cat)}|${i}">📷</button><button class="opt" data-cmpdel="${esc(r.cat)}|${i}" aria-label="Quitar">✕</button></div>`).join('')}
+   ${r.det.map((d,i)=>`<div class="cdet"><select class="opt" data-cmpe="${esc(r.cat)}|${i}|emp">${EMPS_COMP.map(e=>`<option${d.emp===e?' selected':''}>${e}</option>`).join('')}</select><select class="opt" data-cmpe="${esc(r.cat)}|${i}|tipo">${TIPOS_COMP.map(e=>`<option${d.tipo===e?' selected':''}>${e}</option>`).join('')}</select><input type="text" class="opt" data-cmpe="${esc(r.cat)}|${i}|marca" value="${esc(d.marca||'')}" placeholder="Marca" style="width:auto;max-width:46%">${d.f?`<img class="thumb" src="${d.f}" alt="Foto">`:''}<button class="opt" data-foto="cmp" data-id="${esc(r.cat)}|${i}">📷</button><button class="opt" data-cmpdel="${esc(r.cat)}|${i}" aria-label="Quitar">✕</button></div>`).join('')}
    <button class="opt" data-cmpadd="${esc(r.cat)}" style="margin-top:6px">＋ Detalle de competencia</button></div>`}).join('')}
 /* ---------- ofertas: año pasado y correcciones ---------- */
 const ABRV=[[/\bCAB\.?\s*SAUV\.?\b/g,'CABERNET SAUVIGNON'],[/\bCAB\b\.?/g,'CABERNET'],[/\bSAUV\b\.?/g,'SAUVIGNON'],[/\bCS\b/g,'CABERNET SAUVIGNON'],[/\bSB\b/g,'SAUVIGNON BLANC'],[/\bCHARDONAY\b/g,'CHARDONNAY'],[/\bSYRA\b/g,'SYRAH'],[/\bCARM\b/g,'CARMENERE']];
@@ -41,9 +41,9 @@ const supDe=k=>S.cfg.sup||supN((salaDe(k)||{}).sup)||'';
 function nuevaVisita(k){const hoy=hoyISO(),sup=supDe(k),ts=Date.now(),mes=hoy.slice(0,7);
   const prev=ALLV.filter(x=>x.k===k).sort((a,b)=>b.ts-a.ts),pm=prev.find(x=>(x.fecha||'').slice(0,7)===mes);
   const exhMes=pm?JSON.parse(JSON.stringify(pm.exhMes||pm.exh||{})):{};
-  return{id:mkVisitId(k,hoy,sup,ts),k,sup,fecha:hoy,ts,ini:null,fin:null,q:{},scan:{},exh:Object.assign({},exhMes),exhMes,of:{},comp:{},band:prev[0]&&prev[0].band}}
+  return{id:mkVisitId(k,hoy,sup,ts),k,sup,fecha:hoy,ts,ini:null,fin:null,q:{},scan:{},exh:Object.assign({},exhMes),exhMes,of:{},comp:{},nss:{},acu:acuCarry(k),pre:[],bp:[],band:prev[0]&&prev[0].band}}
 function visita(k){const hoy=hoyISO(),sup=supDe(k);let v=V[k];if(v&&v.fecha===hoy&&H(v.sup)===H(sup))return v;
-  v=ALLV.filter(x=>x.k===k&&x.fecha===hoy&&H(x.sup)===H(sup)).sort((a,b)=>b.ts-a.ts)[0]||nuevaVisita(k);if(!v.comp)v.comp={};V[k]=v;return v}
+  v=ALLV.filter(x=>x.k===k&&x.fecha===hoy&&H(x.sup)===H(sup)).sort((a,b)=>b.ts-a.ts)[0]||nuevaVisita(k);['comp','nss'].forEach(f=>{if(!v[f])v[f]={}});['acu','pre','bp'].forEach(f=>{if(!v[f])v[f]=[]});V[k]=v;return v}
 const hora=x=>typeof x==='number'?new Date(x).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):String(x||'');
 const tms=x=>typeof x==='number'?x:0;
 
@@ -57,7 +57,7 @@ function catTxt(t){t=H(t);
   if(/GUALLARAUCO|\bGLL\b|LIMONADA/.test(t))return['GUALLARAUCO',''];
   if(/MONSTER|ENERG|\bBURN\b/.test(t))return['ENERGÉTICOS',''];
   if(/POWERADE|FASTLYTE|ISOTON/.test(t))return['ISOTÓNICOS',''];
-  if(/DEL VALLE|JUGO|NECTAR|FRUGO/.test(t))return['JUGOS',''];
+  if(/DEL VALLE|JUGO|NECTAR|FRUGO|\bADES\b|\bADV\b/.test(t))return['JUGOS',''];
   if(/BENEDICTINO|VITAL|AQUARIUS|VITAMINWATER|\bAGUA\b/.test(t))return['AGUAS',''];
   if(/SABOR|FANTA|SPRITE|INCA|NORDIC|SCHWEPPES|QUATRO|CANADA DRY|LIMON SODA|BILZ|\bPAP\b/.test(t)&&!/COLAS? Y SABOR/.test(t))return['SSD','SABORES'];
   if(/COLA|CCZZ|\bCCL\b|COCA|\bPET\b|LATA|\bRP\b/.test(t))return['SSD',/SABOR/.test(t)?'':'COLAS'];
@@ -65,7 +65,7 @@ function catTxt(t){t=H(t);
 function gStock(r){if(!r._g){const c=H(r.c),s=H(r.s);let e='ANDINA',cat='',sub='';
   if(/^ABI$|CERVEZA/.test(c))e='ABI';else if(c==='CAPEL')e='CAPEL';else if(c==='VSR'||c==='SANTA RITA')e='VSR';
   else if(/^SSD|^COLAS$|^SABORES$/.test(c)){cat='SSD';sub=/SABOR/.test(c+' '+s)?'SABORES':/COLA/.test(c+' '+s)?'COLAS':''}
-  else if(/ENERG/.test(c))cat='ENERGÉTICOS';else if(/ISOTON/.test(c))cat='ISOTÓNICOS';else if(!c||/SIN CATEG/.test(c))cat='OTROS';else cat=c;
+  else if(/^AD[EV]S?$|JUGO/.test(c))cat='JUGOS';else if(/ENERG/.test(c))cat='ENERGÉTICOS';else if(/ISOTON/.test(c))cat='ISOTÓNICOS';else if(!c||/SIN CATEG/.test(c))cat='OTROS';else cat=c;
   r._g={e,cat,sub}}return r._g}
 function gExh(x){if(!x._g){let e={'ANDINA':'ANDINA','ABI':'ABI','SANTA RITA':'VSR','VSR':'VSR','CAPEL':'CAPEL'}[H(x.prov)]||'ANDINA';const d=empTxt(x.prod||x.ubi);if(e==='ANDINA'&&d)e=d;
   const[cat,sub]=e==='ANDINA'?catTxt(x.prod+' '+x.ubi):['',''];x._g={e,cat,sub}}return x._g}
@@ -77,15 +77,15 @@ const sortG=(a,b)=>gOrd(a)-gOrd(b)||a.localeCompare(b);
 
 function quiebres(k){return stockDe(k).filter(r=>r.e||r.sku).filter(r=>r.st!=null&&r.st<=0).map(r=>{const t=r.st<0?'N':r.tr>0?'T':'Q';return{...r,t,id:r.k+'|'+(r.e||r.sku)+'|'+t}})}
 const TQ={N:{n:'Stock negativo',c:'t-red'},Q:{n:'Quiebre',c:'t-red'},T:{n:'Quiebre con tránsito',c:'t-blu'}};
-function puntaje(s,vv){const v=vv||visita(s.k),q=quiebres(s.k),qG=q.filter(x=>v.q[x.id]).length;
+function puntaje(s,vv){const v=vv||visita(s.k),q=quiebres(s.k),qG=q.filter(x=>qClase(v.q[x.id]).gest).length,qA=q.filter(x=>qClase(v.q[x.id]).acc).length;
   const all=stockDe(s.k).filter(r=>r.e),sk=all.filter(r=>r.st>0),sc=sk.filter(r=>v.scan[r.e]).length;
   const ex=exhDe(s.k),exOk=ex.reduce((a,x)=>a+({si:1,par:.5}[(v.exh[x.id]||{}).e]||0),0),exR=ex.filter(x=>v.exh[x.id]).length;
   const pr=promoDe(s),prA=pr.filter(p=>(v.of[p.id]||{}).e!=='na'),prOk=prA.filter(p=>(v.of[p.id]||{}).e==='ok').length,prR=pr.filter(p=>v.of[p.id]).length;
   const part=[{n:'Quiebres gestionados',w:25,v:q.length?qG/q.length:1,a:qG,b:q.length},{n:'Productos encontrados en góndola',w:25,v:sk.length?sc/sk.length:1,a:sc,b:sk.length},{n:'Exhibiciones implementadas',w:30,v:ex.length?exOk/ex.length:1,a:exOk,b:ex.length},{n:'Ofertas con cartel',w:20,v:prA.length?prOk/prA.length:1,a:prOk,b:prA.length}];
-  return{total:Math.round(part.reduce((a,p)=>a+p.w*p.v,0)),part,prog:[q.length?qG/q.length:1,sk.length?sc/sk.length:0,ex.length?exR/ex.length:1,(()=>{const c=v.comp||{};return CATS_COMP.filter(k=>c[k]&&(c[k].n||c[k].c)).length/CATS_COMP.length})(),pr.length?prR/pr.length:1],q,all,sk,sc,ex,pr}}
+  return{total:Math.round(part.reduce((a,p)=>a+p.w*p.v,0)),part,prog:[q.length?qA/q.length:1,sk.length?sc/sk.length:0,Math.min(1,nssRes(v).cats/3),ex.length?exR/ex.length:1,(()=>{const c=v.comp||{};return CATS_COMP.filter(k=>c[k]&&(c[k].n||c[k].c)).length/CATS_COMP.length})(),pr.length?prR/pr.length:1,(v.acu||[]).length||(v.pre||[]).length||(v.bp||[]).length?1:0],qA,q,all,sk,sc,ex,pr}}
 function desglose(v,p){const m={},G=g=>m[g]=m[g]||{g,gE:0,gT:0,qG:0,qT:0,eOk:0,eT:0,cOk:0,cT:0};
   p.sk.forEach(r=>{const d=G(gLab(gStock(r)));d.gT++;if(v.scan[r.e])d.gE++});
-  p.q.forEach(x=>{const d=G(gLab(gStock(x)));d.qT++;if(v.q[x.id])d.qG++});
+  p.q.forEach(x=>{const d=G(gLab(gStock(x)));d.qT++;if(qClase(v.q[x.id]).gest)d.qG++});
   p.ex.forEach(x=>{const d=G(gLab(gExh(x)));d.eT++;d.eOk+=({si:1,par:.5}[(v.exh[x.id]||{}).e]||0)});
   p.pr.forEach(x=>{const o=v.of[x.id]||{};if(o.e==='na')return;const d=G(gLab(gProm(x)));d.cT++;if(o.e==='ok')d.cOk++});
   return Object.values(m).sort((a,b)=>sortG(a.g,b.g))}

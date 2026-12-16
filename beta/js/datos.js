@@ -47,13 +47,13 @@ const CRUDOS=[
   {cad:'CENCO',n:'Cencosud',need:['DESCRIPCION SALA','SKU DESCRIPCION','STOCK'],map:(t,g)=>t.rows.map(r=>{const sd=sx(r[g('SKU DESCRIPCION')]),m=sd.match(/^\s*(\d+)\s*-\s*(.*)$/);return{cod:(sx(r[g('DESCRIPCION SALA')]).match(/^\s*([A-Z]?\d+)/i)||['',''])[1],sku:m?m[1]:'',d:m?m[2]:sd,c:'',st:N(r[g('STOCK')]),tr:N(r[g('TRANSITO')]),mn:N(r[g('MIN PRES')])}})},
   {cad:'SMU',n:'SMU',need:['CENTRO','SKU ANDINA','SUMA DE STOCK_SINTRANSITO'],map:(t,g)=>t.rows.map(r=>({cod:sx(r[g('CENTRO')]),sku:nz(r[g('SKU ANDINA')]),d:sx(r[g('DESMATERIAL')]),c:sx(r[g('CAT ANDINA')]),st:N(r[g('SUMA DE STOCK_SINTRANSITO')]),tr:N(r[g('SUMA DE STOCK_ENTRANSITO')]),mn:N(r[g('SUMA DE MINIMO_PRESENTACION')])}))},
   {cad:'TOTTUS',n:'Tottus',need:['COD LOCALFISICO','SKU ANDINA','STOCK SALA'],map:(t,g)=>t.rows.map(r=>({cod:sx(r[g('COD LOCALFISICO')]),sku:nz(r[g('SKU ANDINA')]),d:sx(r[g('DESC SKU')]),c:sx(r[g('CATEGORIA ANDINA')]),st:N(r[g('STOCK SALA')]),tr:N(r[g('ON ORDER.')]),mn:N(r[g('MIN PRESENT')])}))}];
-function pCrudo(wb){const out=[];for(const f of CRUDOS){const t=hoja(wb,f.need);if(!t)continue;const g=k=>t.h.indexOf(H(k));const keys=new Set((S.base||[]).map(s=>s.k)),M=S.mae||{};let sinE=0;
+function pCrudo(wb,base,mae){base=base||S.base;mae=mae||S.mae;const out=[];for(const f of CRUDOS){const t=hoja(wb,f.need);if(!t)continue;const g=k=>t.h.indexOf(H(k));const keys=new Set((base||[]).map(s=>s.k)),M=mae||{};let sinE=0;
     const rows=f.map(t,g).filter(x=>x.cod&&(x.sku||x.d)&&keys.has(f.cad+'|'+String(x.cod).replace(/\.0+$/,'').toUpperCase())).map(x=>{const m=M[x.sku];if(!m)sinE++;
       return{k:f.cad+'|'+String(x.cod).replace(/\.0+$/,'').toUpperCase(),e:m?m.e:'',sku:x.sku,d:x.d||(m&&m.d)||'',c:(m&&m.c)||H(x.c)||'SIN CATEGORÍA',s:(m&&m.s)||'',st:x.st,tr:x.tr,mn:x.mn}});
     out.push({cad:f.cad,n:f.n,rows,sinE,salas:new Set(rows.map(r=>r.k)).size})}return out.length?out:null}
 const dISO=v=>{if(v instanceof Date)return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');const s=sx(v),m=s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})/);if(m)return(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');if(/^\d{5}$/.test(s)){const d=new Date(Date.UTC(1899,11,30)+(+s)*864e5);return d.toISOString().slice(0,10)}return ''};
-function pSAP(wb){const need=['SOLICITANTE','MATERIAL','FE.PREFER.ENTREGA'];let t=wb.SheetNames.includes('Data')?hoja(wb,need,'Data'):null;if(!t)for(const n of wb.SheetNames){const u=hoja(wb,need,n);if(u&&(!t||u.rows.length>t.rows.length))t=u}if(!t)return null;const g=k=>t.h.indexOf(H(k));
-  const c1=new Map((S.base||[]).filter(s=>s.c1).map(s=>[nz(s.c1),s.k]));if(!c1.size)throw 'Para leer el SAP vuelve a cargar primero la Base de salas (se agregó el N° de cliente).';
+function pSAP(wb,base){base=base||S.base;const need=['SOLICITANTE','MATERIAL','FE.PREFER.ENTREGA'];let t=wb.SheetNames.includes('Data')?hoja(wb,need,'Data'):null;if(!t)for(const n of wb.SheetNames){const u=hoja(wb,need,n);if(u&&(!t||u.rows.length>t.rows.length))t=u}if(!t)return null;const g=k=>t.h.indexOf(H(k));
+  const c1=new Map((base||[]).filter(s=>s.c1).map(s=>[nz(s.c1),s.k]));if(!c1.size)throw 'Para leer el SAP vuelve a cargar primero la Base de salas (se agregó el N° de cliente).';
   const iT=t.h.findIndex(h=>/^N.? DE TRANSPORTE$/.test(h)),out=[];
   for(const r of t.rows){const k=c1.get(nz(r[g('SOLICITANTE')]));if(!k)continue;const ent=dISO(r[g('FE.PREFER.ENTREGA')]);if(!ent)continue;
     out.push({k,sku:nz(r[g('MATERIAL')]),ent,tr:/\d{5,}/.test(sx(iT>=0?r[iT]:'')),rej:sx(r[g('MOTIVO DE RECHAZO')]).replace(/^ADP:\s*/,''),todo:/TODO RECHAZ/.test(H(r[g('ESTADO GLOBAL RECHAZO')])),q:N(r[g('CANTIDAD DE PEDIDO')])})}
@@ -64,19 +64,45 @@ function pedidoDe(x){if(!S.sap)return null;const hoy=hoyISO(),ls=S.sap.filter(p=
   if(fut.length){const p=fut[0];return p.tr?{t:'tr',c:'t-grn',n:`🚚 Llega ${fm(p.ent)} · con transporte`}:{t:'pp',c:'t-blu',n:`🕓 Pedido ${fm(p.ent)} · sin transporte aún`}}
   const rj=ls.filter(p=>p.todo||p.rej).sort((a,b)=>b.ent.localeCompare(a.ent))[0];if(rj)return{t:'rj',c:'t-red',n:`⛔ Rechazado ${fm(rj.ent)}${rj.rej?': '+rj.rej:''}`};
   return{t:'sp',c:'t-amb',n:'❗ Sin pedido'}}
-async function cargarDia(files){const m=$('#msgD'),res=[];m.className='msg';
+/* ---------- Fase 2: fecha de los datos, validación y carga atómica ---------- */
+function fechaArch(name,lm){const hoy=new Date();let iso='';const re=/(?<!\d)(\d{1,2})[._-](\d{1,2})(?:[._-](\d{2,4}))?(?!\d)/g;let m,best=null;
+  while((m=re.exec(String(name||'')))){const d=+m[1],mo=+m[2];if(d<1||d>31||mo<1||mo>12)continue;let y=m[3]?(m[3].length===2?2000+ +m[3]:+m[3]):hoy.getFullYear();let dt=new Date(y,mo-1,d);if(!m[3]&&dt-hoy>2*864e5)dt=new Date(y-1,mo-1,d);best=dt}
+  const dt=best||(lm?new Date(lm):null);if(!dt||isNaN(dt))return '';return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
+const edadD=iso=>{if(!iso)return null;const a=new Date(iso+'T00:00:00'),b=new Date(hoyISO()+'T00:00:00');return Math.round((b-a)/864e5)};
+const edadTxt=d=>d==null?'fecha desconocida':d<=0?'hoy':d===1?'ayer':`hace ${d} días`;
+const edadCls=d=>d==null?'t-gry':d<=1?'t-grn':d===2?'t-amb':'t-red';
+const fmtDM=iso=>iso?iso.slice(8,10)+'-'+iso.slice(5,7):'';
+function dedup(rows){const seen=new Set(),out=[];let dup=0;for(const r of rows){const k=r.k+'|'+(r.e||r.sku||r.d);if(seen.has(k)){dup++;continue}seen.add(k);out.push(r)}return{rows:out,dup}}
+/* calidad por cadena, calculada con lo cargado */
+function calidad(){const out=[];const base=(S.base||[]).filter(s=>!SALAS_EXCL.has(s.k)),I=S.stockI||{};
+  for(const c of ['WM','CENCO','SMU','TOTTUS']){const bs=base.filter(s=>s.cad===c),rs=(S.stock||[]).filter(r=>r.k.startsWith(c+'|'));const con=new Set(rs.map(r=>r.k));
+    const faltan=bs.filter(s=>!con.has(s.k)),inf=I[c]||{},d=edadD(inf.fISO);
+    out.push({c,n:CADNOM[c],filas:rs.length,salasBase:bs.length,salasCon:bs.length-faltan.length,faltan,sinE:rs.filter(r=>!r.e).length,dup:inf.dup||0,fISO:inf.fISO||'',f:inf.f||'',edad:d,parcial:rs.length>0&&faltan.length>0})}
+  return out}
+const viejas=()=>calidad().filter(q=>q.filas&&q.edad!=null&&q.edad>=2);
+const sapViejo=()=>{if(!S.sap||!S.sapI)return null;const d=edadD(S.sapI.fISO);return d!=null&&d>=2?{n:'SAP',fISO:S.sapI.fISO,edad:d}:null};
+async function cargarDia(files){const m=$('#msgD'),res=[],err=[];m.className='msg';
   const arr=[...files].sort((a,b)=>/maestro/i.test(b.name)-/maestro/i.test(a.name)||/base.?salas/i.test(b.name)-/base.?salas/i.test(a.name));
-  const nuevos={};let err=[];
+  const T={},nuevos={},I=Object.assign({},S.stockI||{}),B=()=>T.base||S.base,M=()=>T.mae||S.mae;
   for(const f of arr){m.textContent=`Leyendo ${f.name}…`;await new Promise(r=>setTimeout(r,30));
-    try{const wb=await leer(f);let x;
-      if((x=pMaestro(wb))&&!hoja(wb,['STOCK'])){S.mae=x;await guardar('mae');res.push(`📚 Maestro: ${Object.keys(x).length} productos`);continue}
-      if(hoja(wb,['NUMERO DE LOCAL','NOMBRE LOCAL','CADENA','SUPERVISOR'])){S.base=pBase(wb);await guardar('base');res.push(`🏬 Base: ${S.base.length} salas`);continue}
-      if((x=pSAP(wb))){S.sap=x;S.sapF=f.name;await guardar('sap');await guardar('sapF');res.push(`🚚 SAP: ${x.length} líneas de pedido`);continue}
-      if(['WM','CENCO','TOTTUS','SMU'].some(n=>wb.SheetNames.map(H).includes(n))&&hoja(wb,['EAN','STOCK'])){S.stock=pStock(wb);S.stockF=f.name;S.stockI={};await guardar('stock');await guardar('stockF');await guardar('stockI');res.push(`📦 Stock consolidado: ${S.stock.length} filas`);continue}
-      if((x=pCrudo(wb))){if(!S.base)throw 'Carga primero la Base de salas.';if(!S.mae)throw 'Carga primero el Maestro de productos (MAESTRO_SALA360).';
-        for(const y of x){if(nuevos[y.cad]&&nuevos[y.cad].lm>f.lastModified){res.push(`↩ ${y.n} de ${f.name}: ignorado, hay un archivo más nuevo`);continue}if(nuevos[y.cad])res.push(`↩ ${y.n}: se usa ${f.name} por ser el más nuevo`);nuevos[y.cad]={rows:y.rows,lm:f.lastModified};S.stockI=S.stockI||{};S.stockI[y.cad]={f:f.name,fecha:hoyCL(),n:y.rows.length,salas:y.salas,sinE:y.sinE};res.push(`📦 ${y.n}: ${y.salas} salas · ${y.rows.length} productos${y.sinE?` · ${y.sinE} sin EAN`:''}`)}continue}
-      if(hoja(wb,['CADENA','COD_LOCAL','PROVEEDOR','TIPO_EXHIBICION'])){S.exh=pExh(wb);await guardar('exh');res.push(`🧱 Exhibiciones: ${S.exh.length}`);continue}
-      if(wb.SheetNames.filter(n=>fechaSheet(n)).length>2){S.promo=pPromo(wb);await guardar('promo');res.push(`🏷 Promociones: ${S.promo.length}`);continue}
+    try{const wb=await leer(f),fISO=fechaArch(f.name,f.lastModified);let x;
+      if((x=pMaestro(wb))&&!hoja(wb,['STOCK'])){T.mae=x;res.push(`📚 Maestro: ${Object.keys(x).length} productos`);continue}
+      if(hoja(wb,['NUMERO DE LOCAL','NOMBRE LOCAL','CADENA','SUPERVISOR'])){T.base=pBase(wb);res.push(`🏬 Base: ${T.base.length} salas`);continue}
+      if((x=pSAP(wb,B()))){if(T.sapI&&T.sapI.lm>f.lastModified){res.push(`↩ SAP de ${f.name}: ignorado, hay uno más nuevo`);continue}T.sap=x;T.sapF=f.name;T.sapI={f:f.name,fISO,lm:f.lastModified,n:x.length};res.push(`🚚 SAP: ${x.length} líneas · datos del ${fmtDM(fISO)}`);continue}
+      if(['WM','CENCO','TOTTUS','SMU'].some(n=>wb.SheetNames.map(H).includes(n))&&hoja(wb,['EAN','STOCK'])){const dd=dedup(pStock(wb));T.stock=dd.rows;T.stockF=f.name;
+        ['WM','CENCO','SMU','TOTTUS'].forEach(c=>{const rs=dd.rows.filter(r=>r.k.startsWith(c+'|'));if(rs.length)I[c]={f:f.name,fISO,fecha:hoyCL(),n:rs.length,salas:new Set(rs.map(r=>r.k)).size,sinE:rs.filter(r=>!r.e).length,dup:0}});
+        res.push(`📦 Stock consolidado: ${dd.rows.length} filas${dd.dup?` · ${dd.dup} duplicados quitados`:''}`);continue}
+      if((x=pCrudo(wb,B(),M()))){if(!B())throw 'Carga primero la Base de salas.';if(!M())throw 'Carga primero el Maestro de productos (MAESTRO_SALA360).';
+        for(const y of x){if(nuevos[y.cad]&&nuevos[y.cad].lm>f.lastModified){res.push(`↩ ${y.n} de ${f.name}: ignorado, hay un archivo más nuevo`);continue}if(nuevos[y.cad])res.push(`↩ ${y.n}: se usa ${f.name} por ser el más nuevo`);
+          if(!y.rows.length){err.push(`${y.n} (${f.name}): ninguna de tus salas viene en el archivo. Revisa el filtro de quien lo envía.`);continue}
+          const dd=dedup(y.rows);nuevos[y.cad]={rows:dd.rows,lm:f.lastModified};I[y.cad]={f:f.name,fISO,fecha:hoyCL(),n:dd.rows.length,salas:y.salas,sinE:y.sinE,dup:dd.dup};
+          res.push(`📦 ${y.n}: ${y.salas} salas · ${dd.rows.length} productos · datos del ${fmtDM(fISO)}${y.sinE?` · ${y.sinE} sin EAN`:''}${dd.dup?` · ${dd.dup} duplicados quitados`:''}`)}continue}
+      if(hoja(wb,['CADENA','COD_LOCAL','PROVEEDOR','TIPO_EXHIBICION'])){T.exh=pExh(wb);res.push(`🧱 Exhibiciones: ${T.exh.length}`);continue}
+      if(wb.SheetNames.filter(n=>fechaSheet(n)).length>2){T.promo=pPromo(wb);res.push(`🏷 Promociones: ${T.promo.length}`);continue}
       err.push(`${f.name}: no reconocí el formato`)}catch(e){err.push(`${f.name}: ${e.message||e}`)}}
-  const cads=Object.keys(nuevos);if(cads.length){S.stock=(S.stock||[]).filter(r=>!cads.includes(r.k.split('|')[0])).concat(...cads.map(c=>nuevos[c].rows));S.stockF='Carga del día '+hoyCL();await guardar('stock');await guardar('stockF');await guardar('stockI')}
-  render();const m2=$('#msgD');if(!m2)return;m2.className='msg'+(err.length?' err':'');m2.innerHTML=res.map(esc).join('<br>')+(err.length?'<br>⚠ '+err.map(esc).join('<br>⚠ '):'')}
+  const cads=Object.keys(nuevos);if(cads.length){T.stock=(T.stock||S.stock||[]).filter(r=>!cads.includes(r.k.split('|')[0])).concat(...cads.map(c=>nuevos[c].rows));T.stockF='Carga del día '+hoyCL()}
+  if(T.stock)T.stockI=I;
+  /* todo se guarda en una sola transacción: o queda todo o no queda nada */
+  if(Object.keys(T).length){try{await DB.putMany(T,[],false);Object.assign(S,T)}catch(e){err.push('No se pudo guardar la carga (no se cambió nada): '+(e.message||e));res.length=0}}
+  const aviso=[];if(T.stock||T.base)calidad().forEach(q=>{if(!q.filas)return;if(q.faltan.length)aviso.push(`${q.n}: ${q.faltan.length} de tus salas sin datos (${q.faltan.slice(0,3).map(s=>s.n).join(', ')}${q.faltan.length>3?'…':''})`);if(q.edad>=2)aviso.push(`${q.n}: datos del ${fmtDM(q.fISO)} (${edadTxt(q.edad)})`)});{const sv=sapViejo();if(sv)aviso.push(`SAP: datos del ${fmtDM(sv.fISO)} (${edadTxt(sv.edad)})`)}
+  render();const m2=$('#msgD');if(!m2)return;m2.className='msg'+(err.length?' err':'');m2.innerHTML=res.map(esc).join('<br>')+(aviso.length?'<br><span style="color:var(--amber)">⚠ '+aviso.map(esc).join('<br>⚠ ')+'</span>':'')+(err.length?'<br>⚠ '+err.map(esc).join('<br>⚠ '):'')}
