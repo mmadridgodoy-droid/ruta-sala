@@ -33,7 +33,10 @@ let editFix=null;
 const SALAS_EXCL=new Set(['CENCO|1','CENCO|2','SMU|3045']);/* Easy IV Región y M10 Victoria */
 const salas=()=>(S.base||[]).filter(s=>!SALAS_EXCL.has(s.k)&&(!S.cfg.sup||H(s.sup)===H(S.cfg.sup)));
 const stockDe=k=>(S.stock||[]).filter(r=>r.k===k);
-const exhDe=k=>(S.exh||[]).filter(x=>x.k===k);
+/* LINEAL / LÍNEA es góndola, no exhibición. Repara textos con tildes mal codificadas (Ã³, Âº). */
+const CP1252={'€':128,'‚':130,'ƒ':131,'„':132,'…':133,'†':134,'‡':135,'ˆ':136,'‰':137,'Š':138,'‹':139,'Œ':140,'Ž':142,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'˜':152,'™':153,'š':154,'›':155,'œ':156,'ž':158,'Ÿ':159};
+const fixTxt=t=>{t=String(t||'');if(!/[ÃÂ]/.test(t))return t;const b=[];for(const ch of t){const c=ch.charCodeAt(0);if(c<256)b.push(c);else if(CP1252[ch]!==undefined)b.push(CP1252[ch]);else return t}try{return new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(b))}catch(e){return t}};
+const exhDe=k=>(S.exh||[]).filter(x=>x.k===k&&!/\bL[IÍ]NEA/i.test(H(x.tipo))).map(x=>{if(!x._fx){x.prod=fixTxt(x.prod);x.ubi=fixTxt(x.ubi);x.camp=fixTxt(x.camp);x.tipo=fixTxt(x.tipo);x._fx=1}return x});
 const bandDe=s=>(V[s.k]&&V[s.k].band)||s.band;
 const promoDe=s=>(S.promo||[]).filter(p=>p.b===bandDe(s));
 const salaDe=k=>(S.base||[]).find(s=>s.k===k);
@@ -52,7 +55,7 @@ const EMP_ORD=['ANDINA','ABI','CAPEL','VSR'],EMP_N={ANDINA:'Andina',ABI:'ABI',CA
 const RX_CAP=/PISCO|CAPEL|ALTO DEL CARMEN|\bADC\b|MISTRAL|BRUJAS|COCHIGUAZ|\bRON\b|MADDERO|PROLOGO|ARTESANOS|\bSOUR\b/;
 const RX_ABI=/CERVEZA|\bCERV\b|BUDWEISER|STELLA|CORONA|BECKER|CUSQUE|CUZQ|QUILMES|MICHELOB|BALTICA|LEYENDAS|BRAHMA|PATAGONIA|TRAUCO|PINCOYA|GOOSE|MODELO ESPECIAL/;
 const RX_VSR=/\bVINO|ESPUM|SANTA RITA|MEDALLA|\b120\b|AMARANTA|\bCARMEN\b|BODEGA UNO|HEROES|TERRA ANDINA|CASA REAL|SPRITZ|CABERNET|MERLOT|CARMENERE|SYRAH|\bBRUT\b|DEMISEC/;
-function empTxt(t){t=H(t);if(RX_CAP.test(t))return 'CAPEL';if(RX_ABI.test(t))return 'ABI';if(RX_VSR.test(t))return 'VSR';return null}
+function empTxt(t){t=H(t).replace(/POWERADE\s+SOUR/g,'POWERADE');if(RX_CAP.test(t))return 'CAPEL';if(RX_ABI.test(t))return 'ABI';if(RX_VSR.test(t))return 'VSR';return null}
 function catTxt(t){t=H(t);
   if(/GUALLARAUCO|\bGLL\b|LIMONADA/.test(t))return['GUALLARAUCO',''];
   if(/MONSTER|ENERG|\bBURN\b/.test(t))return['ENERGÉTICOS',''];
@@ -67,7 +70,8 @@ function gStock(r){if(!r._g){const c=H(r.c),s=H(r.s);let e='ANDINA',cat='',sub='
   else if(/^SSD|^COLAS$|^SABORES$/.test(c)){cat='SSD';sub=/SABOR/.test(c+' '+s)?'SABORES':/COLA/.test(c+' '+s)?'COLAS':''}
   else if(/^AD[EV]S?$|JUGO/.test(c))cat='JUGOS';else if(/ENERG/.test(c))cat='ENERGÉTICOS';else if(/ISOTON/.test(c))cat='ISOTÓNICOS';else if(!c||/SIN CATEG/.test(c))cat='OTROS';else cat=c;
   r._g={e,cat,sub}}return r._g}
-function gExh(x){if(!x._g){let e={'ANDINA':'ANDINA','ABI':'ABI','SANTA RITA':'VSR','VSR':'VSR','CAPEL':'CAPEL'}[H(x.prov)]||'ANDINA';const d=empTxt(x.prod||x.ubi);if(e==='ANDINA'&&d)e=d;
+const RX_AND=/POWERADE|DEL VALLE|NECTAR|COCA[ -]?COLA|FANTA|SPRITE|\bVITAL\b|BENEDICTINO|ISOTONIC|KAPO|AQUARIUS|MONSTER|\bADES\b|SCHWEPPES|NORDIC|\bBURN\b|FUZE|ANDINA/;
+function gExh(x){if(!x._g){let e={'ANDINA':'ANDINA','ABI':'ABI','SANTA RITA':'VSR','VSR':'VSR','CAPEL':'CAPEL'}[H(x.prov)]||'ANDINA';const d=empTxt(x.prod||x.ubi);if(e==='ANDINA'&&d)e=d;if(e!=='ANDINA'&&RX_AND.test(H(x.prod+' '+x.ubi))&&!d)e='ANDINA';
   const[cat,sub]=e==='ANDINA'?catTxt(x.prod+' '+x.ubi):['',''];x._g={e,cat,sub}}return x._g}
 function gProm(p){if(!p._g){const b=H(p.blk);let e={'CCH':'ABI','ABI':'ABI','SANTA RITA':'VSR','VSR':'VSR','CAPEL':'CAPEL','GUALLARAUCO':'ANDINA','ANDINA':'ANDINA'}[b]||empTxt(p.t)||'ANDINA';
   let[cat,sub]=e==='ANDINA'?(b==='GUALLARAUCO'?['GUALLARAUCO','']:catTxt(p.t)):['',''];p._g={e,cat,sub}}return p._g}

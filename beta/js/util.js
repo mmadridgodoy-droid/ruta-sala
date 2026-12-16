@@ -36,5 +36,5 @@ const supN=x=>{const h=H(x);return SUP_ALIAS[h]||String(x??'').trim()};
 /* id de visita: cadena + local + fecha + supervisor + inicio */
 const mkVisitId=(k,fecha,sup,ts)=>[k.split('|')[0],k.split('|')[1],fecha,H(sup).replace(/\s+/g,'_')||'SIN_SUP',ts].join('|');
 let S={base:null,stock:null,exh:null,promo:null,cfg:{sup:''}},V={},ALLV=[],view='hoy',cur=null,paso=1,f2={cat:'',vista:'pend'},f1q='todos',histSel=null;
-const tieneDatos=v=>v&&(v.ini||Object.keys(v.nss||{}).length||(v.acu||[]).length||(v.pre||[]).length||(v.bp||[]).length||Object.keys(v.q||{}).length||Object.keys(v.scan||{}).length||Object.keys(v.of||{}).length||Object.keys(v.comp||{}).length);
+const tieneDatos=v=>v&&(v.ini||(v.exAd||[]).length||Object.keys(v.nss||{}).length||(v.acu||[]).length||(v.pre||[]).length||(v.bp||[]).length||Object.keys(v.q||{}).length||Object.keys(v.scan||{}).length||Object.keys(v.of||{}).length||Object.keys(v.comp||{}).length);
 async function guardar(k){try{if(k==='visits'){for(const v of Object.values(V)){if(!tieneDatos(v))continue;v.upd=Date.now();await DB.putVisit(v);const i=ALLV.findIndex(x=>x.id===v.id);if(i>=0)ALLV[i]=v;else ALLV.push(v)}}else await DB.set(k,S[k])}catch(e){console.error(e)}}

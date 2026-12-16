@@ -108,7 +108,7 @@ table.vt{width:100%;border-collapse:collapse;font-size:13px}table.vt th{font-siz
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.4 · 16-12-2026</span></div></header>
+<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.5 · 16-12-2026</span></div></header>
 <main id="main"></main>
 <nav class="nav" id="nav"><div class="in">
   <button class="tab on" data-v="hoy">🏠<span>Hoy</span></button>
@@ -271,7 +271,10 @@ let editFix=null;
 const SALAS_EXCL=new Set(['CENCO|1','CENCO|2','SMU|3045']);/* Easy IV Región y M10 Victoria: cerradas o sin visita */
 const salas=()=>(S.base||[]).filter(s=>!SALAS_EXCL.has(s.k)&&(!S.cfg.sup||H(s.sup)===H(S.cfg.sup)));
 const stockDe=k=>(S.stock||[]).filter(r=>r.k===k);
-const exhDe=k=>(S.exh||[]).filter(x=>x.k===k);
+/* LINEAL / LÍNEA es góndola, no exhibición. Repara textos con tildes mal codificadas (Ã³, Âº). */
+const CP1252={'€':128,'‚':130,'ƒ':131,'„':132,'…':133,'†':134,'‡':135,'ˆ':136,'‰':137,'Š':138,'‹':139,'Œ':140,'Ž':142,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'˜':152,'™':153,'š':154,'›':155,'œ':156,'ž':158,'Ÿ':159};
+const fixTxt=t=>{t=String(t||'');if(!/[ÃÂ]/.test(t))return t;const b=[];for(const ch of t){const c=ch.charCodeAt(0);if(c<256)b.push(c);else if(CP1252[ch]!==undefined)b.push(CP1252[ch]);else return t}try{return new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(b))}catch(e){return t}};
+const exhDe=k=>(S.exh||[]).filter(x=>x.k===k&&!/\bL[IÍ]NEA/i.test(H(x.tipo))).map(x=>{if(!x._fx){x.prod=fixTxt(x.prod);x.ubi=fixTxt(x.ubi);x.camp=fixTxt(x.camp);x.tipo=fixTxt(x.tipo);x._fx=1}return x});
 const bandDe=s=>(V[s.k]&&V[s.k].band)||s.band;
 const promoDe=s=>(S.promo||[]).filter(p=>p.b===bandDe(s));
 function visita(k){if(!V[k]||V[k].fecha!==hoyISO())V[k]={fecha:hoyISO(),ini:null,fin:null,q:{},scan:{},exh:Object.assign({},V[k]&&V[k].exhMes||{}),exhMes:V[k]&&V[k].exhMes||{},of:{},comp:{},band:V[k]&&V[k].band};if(!V[k].comp)V[k].comp={};return V[k]}
@@ -283,7 +286,7 @@ const EMP_ORD=['ANDINA','ABI','CAPEL','VSR'],EMP_N={ANDINA:'Andina',ABI:'ABI',CA
 const RX_CAP=/PISCO|CAPEL|ALTO DEL CARMEN|\bADC\b|MISTRAL|BRUJAS|COCHIGUAZ|\bRON\b|MADDERO|PROLOGO|ARTESANOS|\bSOUR\b/;
 const RX_ABI=/CERVEZA|\bCERV\b|BUDWEISER|STELLA|CORONA|BECKER|CUSQUE|CUZQ|QUILMES|MICHELOB|BALTICA|LEYENDAS|BRAHMA|PATAGONIA|TRAUCO|PINCOYA|GOOSE|MODELO ESPECIAL/;
 const RX_VSR=/\bVINO|ESPUM|SANTA RITA|MEDALLA|\b120\b|AMARANTA|\bCARMEN\b|BODEGA UNO|HEROES|TERRA ANDINA|CASA REAL|SPRITZ|CABERNET|MERLOT|CARMENERE|SYRAH|\bBRUT\b|DEMISEC/;
-function empTxt(t){t=H(t);if(RX_CAP.test(t))return 'CAPEL';if(RX_ABI.test(t))return 'ABI';if(RX_VSR.test(t))return 'VSR';return null}
+function empTxt(t){t=H(t).replace(/POWERADE\s+SOUR/g,'POWERADE');if(RX_CAP.test(t))return 'CAPEL';if(RX_ABI.test(t))return 'ABI';if(RX_VSR.test(t))return 'VSR';return null}
 function catTxt(t){t=H(t);
   if(/GUALLARAUCO|\bGLL\b|LIMONADA/.test(t))return['GUALLARAUCO',''];
   if(/MONSTER|ENERG|\bBURN\b/.test(t))return['ENERGÉTICOS',''];
@@ -298,7 +301,8 @@ function gStock(r){if(!r._g){const c=H(r.c),s=H(r.s);let e='ANDINA',cat='',sub='
   else if(/^SSD|^COLAS$|^SABORES$/.test(c)){cat='SSD';sub=/SABOR/.test(c+' '+s)?'SABORES':/COLA/.test(c+' '+s)?'COLAS':''}
   else if(/^AD[EV]S?$|JUGO/.test(c))cat='JUGOS';else if(/ENERG/.test(c))cat='ENERGÉTICOS';else if(/ISOTON/.test(c))cat='ISOTÓNICOS';else if(!c||/SIN CATEG/.test(c))cat='OTROS';else cat=c;
   r._g={e,cat,sub}}return r._g}
-function gExh(x){if(!x._g){let e={'ANDINA':'ANDINA','ABI':'ABI','SANTA RITA':'VSR','VSR':'VSR','CAPEL':'CAPEL'}[H(x.prov)]||'ANDINA';const d=empTxt(x.prod||x.ubi);if(e==='ANDINA'&&d)e=d;
+const RX_AND=/POWERADE|DEL VALLE|NECTAR|COCA[ -]?COLA|FANTA|SPRITE|\bVITAL\b|BENEDICTINO|ISOTONIC|KAPO|AQUARIUS|MONSTER|\bADES\b|SCHWEPPES|NORDIC|\bBURN\b|FUZE|ANDINA/;
+function gExh(x){if(!x._g){let e={'ANDINA':'ANDINA','ABI':'ABI','SANTA RITA':'VSR','VSR':'VSR','CAPEL':'CAPEL'}[H(x.prov)]||'ANDINA';const d=empTxt(x.prod||x.ubi);if(e==='ANDINA'&&d)e=d;if(e!=='ANDINA'&&RX_AND.test(H(x.prod+' '+x.ubi))&&!d)e='ANDINA';
   const[cat,sub]=e==='ANDINA'?catTxt(x.prod+' '+x.ubi):['',''];x._g={e,cat,sub}}return x._g}
 function gProm(p){if(!p._g){const b=H(p.blk);let e={'CCH':'ABI','ABI':'ABI','SANTA RITA':'VSR','VSR':'VSR','CAPEL':'CAPEL','GUALLARAUCO':'ANDINA','ANDINA':'ANDINA'}[b]||empTxt(p.t)||'ANDINA';
   let[cat,sub]=e==='ANDINA'?(b==='GUALLARAUCO'?['GUALLARAUCO','']:catTxt(p.t)):['',''];p._g={e,cat,sub}}return p._g}
@@ -385,11 +389,16 @@ function p2(v,p){const all=p.all,gs=[...new Set(all.map(r=>gLab(gStock(r))))].so
    ${lista}
    <div class="row" style="margin-top:14px"><button class="btn red" data-act="scan" style="flex:1">📷 Seguir escaneando</button><button class="btn" data-act="dlNF" style="flex:1">⬇ No encontrados</button></div><div class="msg" id="msg2"></div></div>`}
 function fotoBtn(tipo,id,o){return o&&o.f?`<img class="thumb" src="${o.f}" alt="Foto"><button class="opt" data-foto="${tipo}" data-id="${esc(id)}">📷 Cambiar</button>`:`<button class="opt" data-foto="${tipo}" data-id="${esc(id)}">📷 Foto</button>`}
+const EMP_AD=[['ANDINA','Andina'],['ABI','ABI · Cervezas'],['CAPEL','Capel'],['VSR','VSR · Santa Rita']];
+function pExAd(v){const A=v.exAd||[];return `<div class="card"><p class="eyebrow">Exhibiciones adicionales · no negociadas</p><h2>${A.length?A.length+' registrada'+(A.length>1?'s':''):'Ninguna registrada'}</h2><p class="mut" style="margin:0 0 8px">Exhibiciones que encontraste en sala y que no están en el plan del mes. Agrégalas con foto.</p>
+  ${A.map((x,i)=>`<div class="it"><div><span class="tag t-gry">${esc((EMP_AD.find(e=>e[0]===x.emp)||[,x.emp])[1])}</span>${x.cat?` <span class="tag t-gry">${esc(x.cat)}</span>`:''}<br><b>${esc(x.tipo)}${x.ubi?' · '+esc(x.ubi):''}</b>${x.prod?`<div class="m">${esc(x.prod)}</div>`:''}</div><div>${x.f?`<img class="thumb" src="${x.f}" alt="Foto">`:''}</div><div class="acts"><button class="opt" data-foto="exad" data-id="${i}">📷 ${x.f?'Cambiar':'Foto'}</button><button class="opt" data-exadel="${i}">✕ Quitar</button></div></div>`).join('')}
+  <div style="display:grid;gap:8px;margin-top:10px"><select id="exaEmp">${EMP_AD.map(e=>`<option value="${e[0]}">${e[1]}</option>`).join('')}</select><select id="exaCat"><option value="">Categoría…</option>${CATS_COMP.map(c=>`<option>${c}</option>`).join('')}</select>
+   <select id="exaTipo">${TIPOS_COMP.map(t=>`<option>${t}</option>`).join('')}</select><input type="text" id="exaUbi" placeholder="Ubicación (ej: pasillo 5, entrada)"><input type="text" id="exaProd" placeholder="Productos (opcional)"><button class="btn pri" id="btnExAd">➕ Agregar exhibición adicional</button></div></div>`}
 function p3(v,p){const ex=p.ex,by={};ex.forEach(x=>{const e=gExh(x).e;(by[e]=by[e]||[]).push(x)});
   return `<div class="card"><p class="eyebrow">Paso 3 · Exhibiciones y acuerdos</p><h2>${ex.length?`${ex.filter(x=>v.exh[x.id]).length} de ${ex.length} revisadas`:'Esta sala no tiene exhibiciones cargadas'}</h2><p class="mut" style="margin:0">Lo que marques aquí se mantiene todo el mes para esta sala. La foto es opcional.</p></div>`+
   EMP_ORD.filter(e=>by[e]).map(e=>`<div class="card"><p class="eyebrow">${EMP_N[e]} · ${by[e].length}</p>${by[e].sort((a,b)=>(gExh(a).cat||'').localeCompare(gExh(b).cat||'')).map(x=>{const o=v.exh[x.id]||{},g=gExh(x);return `<div class="it"><div>${g.cat&&g.cat!=='OTROS'?`<span class="tag t-gry">${esc(g.cat)}</span> `:''}<b>${esc(x.tipo||'Exhibición')}${x.ubi?' · '+esc(x.ubi):''}</b><div class="m">${esc(x.camp)}${x.d?' · '+esc(x.d)+(x.h?' al '+esc(x.h):''):''}</div><div class="m" style="color:var(--text);margin-top:3px">${esc(x.prod)}</div></div><div class="num">${x.cant?`<b>${f1(x.cant)}</b><div class="m">exhib.</div>`:''}</div>
     <div class="acts">${['si','par','no'].map(k=>`<button class="opt${o.e===k?' s-'+(k==='si'?'ok':k):''}" data-ex="${esc(x.id)}" data-exv="${k}">${{si:'✓ Implementada',par:'◐ Parcial',no:'✕ No'}[k]}</button>`).join('')}${fotoBtn('exh',x.id,o)}
-    ${o.e==='no'||o.e==='par'?`<select class="opt" data-exm="${esc(x.id)}" style="width:auto"><option value="">Motivo…</option>${['Sin espacio','Sala no autoriza','Sin producto','Falta material POP','Otra marca en el espacio','Otro'].map(m=>`<option${o.m===m?' selected':''}>${m}</option>`).join('')}</select>`:''}</div></div>`}).join('')}</div>`).join('')}
+    ${o.e==='no'||o.e==='par'?`<select class="opt" data-exm="${esc(x.id)}" style="width:auto"><option value="">Motivo…</option>${['Sin espacio','Sala no autoriza','Sin producto','Falta material POP','Otra marca en el espacio','Otro'].map(m=>`<option${o.m===m?' selected':''}>${m}</option>`).join('')}</select>`:''}</div></div>`}).join('')}</div>`).join('')+pExAd(v)}
 const gPr=x=>gLab(gProm(x));
 function p4(v,p){if(!S.promo)return `<div class="card"><p class="eyebrow">Paso 5 · Ofertas y carteles</p><h2>Carga el Excel de promociones en Datos</h2></div>`;
   const pr=p.pr,bs=[...new Set((S.promo||[]).map(x=>x.b))].sort(),gs=[...new Set(pr.map(gPr))].sort(sortG);if(f4.g&&!gs.includes(f4.g))f4={g:'',sub:''};
@@ -421,6 +430,7 @@ function p5(v,p){const C=2*Math.PI*52,pend=[];
    <p class="eyebrow" style="color:rgba(255,255,255,.7);margin-top:16px">Detalle por empresa y categoría</p>
    <div style="overflow-x:auto"><table class="dg"><thead><tr><th></th><th>Góndola</th><th>Quiebres</th><th>Exhib.</th><th>Carteles</th></tr></thead><tbody>${dg.map(d=>`<tr><td>${esc(d.g.replace('ANDINA · ',''))}${d.g.startsWith('ANDINA')?'<small>Andina</small>':''}</td><td>${pc(d.gE,d.gT)}</td><td>${pc(d.qG,d.qT)}</td><td>${pc(d.eOk,d.eT)}</td><td>${pc(d.cOk,d.cT)}</td></tr>`).join('')}</tbody></table></div>
    ${(()=>{const C=compRes(v);if(!(C.n+C.c))return '';return `<p class="eyebrow" style="color:rgba(255,255,255,.7);margin-top:16px">Exhibiciones vs. competencia</p><div class="row" style="flex-wrap:nowrap;gap:12px"><b style="font-size:30px;color:${colC(C.pc)}">${Math.round(C.pc*100)}%</b><span class="mut">${txtC(C.pc)} · nuestras ${C.n} · competencia ${C.c}</span></div>${C.rows.filter(r=>r.n+r.c).map(r=>`<div class="bars"><div class="b"><span>${esc(r.cat)}<small>${r.n} vs ${r.c}</small></span><span class="tr"><i style="width:${Math.round(r.pc*100)}%;background:${colC(r.pc)}"></i></span><span style="text-align:right">${Math.round(r.pc*100)}%</span></div></div>`).join('')}`})()}
+   ${(v.exAd||[]).length?`<p class="eyebrow" style="color:rgba(255,255,255,.7);margin-top:14px">Exhibiciones adicionales</p><div style="font-size:14px">${v.exAd.length} no negociada${v.exAd.length>1?'s':''}: ${v.exAd.map(x=>esc(x.tipo)+' '+esc((EMP_AD.find(e=>e[0]===x.emp)||[,x.emp])[1])).join(' · ')}</div>`:''}
    <p class="eyebrow" style="color:rgba(255,255,255,.7);margin-top:14px">Pendientes</p>${pend.length?pend.map(x=>`<div style="font-size:14px;margin:3px 0">• ${esc(x)}</div>`).join(''):'<div style="font-size:14px">✓ Sala sin pendientes</div>'}
    <p class="mut" style="margin:12px 0 0;font-size:12px">Puntaje de 0 a 100: quiebres 25 pts · góndola 25 · exhibiciones 30 · carteles 20${fotos?` · ${fotos} fotos de evidencia`:''}</p></div>
    <div class="card"><div class="row"><button class="btn ok" id="btnCerrar" style="flex:1">${v.fin?'✓ Visita cerrada '+esc(v.fin):'🏁 Cerrar visita'}</button><button class="btn pri" id="btnXls" style="flex:1">⬇ Excel completo</button></div><p class="mut" style="margin:8px 0 0">Para enviar el resumen, toma un pantallazo de la tarjeta de arriba.</p><div class="msg" id="msgX"></div></div>
@@ -501,7 +511,8 @@ function excel(){const v=visita(cur.k),p=puntaje(cur),wb=XLSX.utils.book_new(),A
   A('Góndola',xHoja([['Estado','Empresa','Categoría','Subcategoría','EAN','Producto','Stock','Tránsito','Hora escaneo'],...p.all.map(r=>[v.scan[r.e]?'Encontrado':r.st>0?'NO ENCONTRADO':'Quiebre (stock 0)',...st(gStock(r)),r.s,eanN(r.e),r.d,r.st,r.tr||0,v.scan[r.e]?hora(v.scan[r.e]):'']).sort((a,b)=>eo[a[0]]-eo[b[0]]||ordP(a.slice(1),b.slice(1))||String(a[5]).localeCompare(String(b[5])))],[16,10,16,18,15,42,8,9,12]));
   A('Exhibiciones',xHoja([['Empresa','Categoría','Campaña','Tipo','Ubicación','Productos','Cantidad','Desde','Hasta','Estado','Motivo','Foto'],...p.ex.map(x=>{const o=v.exh[x.id]||{};return[...st(gExh(x)),x.camp,x.tipo,x.ubi,x.prod,x.cant,x.d,x.h,{si:'Implementada',par:'Parcial',no:'No implementada'}[o.e]||'Sin revisar',o.m||'',o.f?'Sí':'']}).sort(ordP)],[10,14,22,12,22,50,8,11,11,14,18,5]));
   A('Ofertas',xHoja([['Empresa','Categoría','Subcategoría','Campaña','Oferta','Precio hoy','Corregido en sala','Precio año pasado','VAR %','Oferta año pasado','Vigencia','Cartel','Foto'],...p.pr.map(x=>{const o=v.of[x.id]||{},g=gProm(x),ef=effPr(x),r=varDe(x);return[...st(g),g.sub,x.camp,x.t,ef,ef!==x.pr?'Sí (era '+x.pr+')':'',x.pa||'',r==null?'':r,x.pt||'',x.d+' al '+x.h,{ok:'Con cartel',no:'FALTA CARTEL',na:'No aplica'}[o.e]||'Sin revisar',o.f?'Sí':'']}).sort(ordP)],[10,14,10,24,40,12,16,14,9,40,22,13,5],[8]));
-  {const C=compRes(v);A('Competencia',xHoja([['Categoría','Nuestras','Competencia','% nuestro','Resultado'],...C.rows.filter(r=>r.n+r.c).map(r=>[r.cat,r.n,r.c,r.pc,txtC(r.pc)]),['TOTAL SALA',C.n,C.c,C.pc==null?'':C.pc,txtC(C.pc)],[],['Detalle competencia'],['Categoría','Empresa','Tipo','Foto'],...C.rows.flatMap(r=>r.det.map(d=>[r.cat,d.emp,d.tipo,d.f?'Sí':'']))],[18,12,13,11,12],[3]))}
+  {const C=compRes(v);if((v.exAd||[]).length)A('Exhib. adicionales',xHoja([['Empresa','Categoría','Tipo','Ubicación','Productos','Foto'],...v.exAd.map(x=>[(EMP_AD.find(e=>e[0]===x.emp)||[,x.emp])[1],x.cat||'',x.tipo,x.ubi||'',x.prod||'',x.f?'Sí':''])],[16,16,18,26,40,6]));
+  A('Competencia',xHoja([['Categoría','Nuestras','Competencia','% nuestro','Resultado'],...C.rows.filter(r=>r.n+r.c).map(r=>[r.cat,r.n,r.c,r.pc,txtC(r.pc)]),['TOTAL SALA',C.n,C.c,C.pc==null?'':C.pc,txtC(C.pc)],[],['Detalle competencia'],['Categoría','Empresa','Tipo','Foto'],...C.rows.flatMap(r=>r.det.map(d=>[r.cat,d.emp,d.tipo,d.f?'Sí':'']))],[18,12,13,11,12],[3]))}
   const nombre=`Visita_${cur.cod}_${hoyISO()}.xlsx`;try{XLSX.writeFile(wb,nombre);$('#msgX').className='msg';$('#msgX').textContent='Excel descargado: '+nombre}catch(e){$('#msgX').className='msg err';$('#msgX').textContent='No se pudo descargar aquí. Abre la app desde su link.'}}
 
 /* ---------- eventos ---------- */
@@ -530,6 +541,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(d.fixno){editFix=null;render(true);return}
   if(d.fixsave||d.fixdel){const x=(S.promo||[]).find(o=>o.id===(d.fixsave||d.fixdel));if(x){S.promoFix=S.promoFix||{};if(d.fixdel)delete S.promoFix[fixKey(x)];else{let val=($('#fixIn').value||'').trim();if(/^\d[\d.]*$/.test(val)){const mq=String(x.pr).match(/^\s*(\d+)\s*x/i);val=(mq?mq[1]+'x ':'')+'$'+Number(val.replace(/\./g,'')).toLocaleString('es-CL')}if(val&&val!==x.pr)S.promoFix[fixKey(x)]=val;else delete S.promoFix[fixKey(x)]}await guardar('promoFix')}editFix=null;render(true);return}
   if(d.foto){fotoDest={tipo:d.foto,id:d.id};$('#fotoIn').click();return}
+  if(t.id==='btnExAd'){if(!v.exAd)v.exAd=[];const ubi=($('#exaUbi').value||'').trim();v.exAd.push({id:Date.now().toString(36),emp:$('#exaEmp').value,cat:$('#exaCat').value,tipo:$('#exaTipo').value,ubi,prod:($('#exaProd').value||'').trim(),t:Date.now()});guardar('visits');render(true);return}
+  if(d.exadel!==undefined){(v.exAd||[]).splice(+d.exadel,1);guardar('visits');render(true);return}
   if(t.id==='btnCloseScan')cerrarScan();else if(t.id==='btnQ2')buscar($('#q2').value);else if(t.id==='btnVoz')voz();
   else if(t.id==='btnTorch'&&trk){torch=!torch;try{await trk.applyConstraints({advanced:[{torch}]})}catch(x){}}
   else if(t.id==='btnCerrar'){v.fin=new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});guardar('visits');render();window.scrollTo(0,0)}
@@ -546,7 +559,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;const 
   else if(d.qm&&t.value){v.q[d.qm]={e:'no',m:t.value};guardar('visits');render(true)}
   else if(d.cmpe){const[c,i,f]=d.cmpe.split('|');const o=v.comp&&v.comp[c];if(o&&o.det&&o.det[+i]){o.det[+i][f]=t.value;guardar('visits')}}
   else if(d.exm){const o=v.exh[d.exm]||{};o.m=t.value;v.exh[d.exm]=o;v.exhMes[d.exm]=o;guardar('visits')}
-  else if(t.id==='fotoIn'&&t.files[0]&&fotoDest){try{const f=await comprimir(t.files[0]);if(fotoDest.tipo==='cmp'){const[c,i]=fotoDest.id.split('|');const o=v.comp&&v.comp[c];if(o&&o.det&&o.det[+i])o.det[+i].f=f;await guardar('visits');render(true);t.value='';return}const box=fotoDest.tipo==='exh'?v.exh:v.of;const o=box[fotoDest.id]||{};o.f=f;box[fotoDest.id]=o;if(fotoDest.tipo==='exh')v.exhMes[fotoDest.id]=o;await guardar('visits');render(true)}catch(x){}t.value=''}
+  else if(t.id==='fotoIn'&&t.files[0]&&fotoDest){try{const f=await comprimir(t.files[0]);if(fotoDest.tipo==='exad'){const x=(v.exAd||[])[+fotoDest.id];if(x)x.f=f;await guardar('visits');render(true);t.value='';return}if(fotoDest.tipo==='cmp'){const[c,i]=fotoDest.id.split('|');const o=v.comp&&v.comp[c];if(o&&o.det&&o.det[+i])o.det[+i].f=f;await guardar('visits');render(true);t.value='';return}const box=fotoDest.tipo==='exh'?v.exh:v.of;const o=box[fotoDest.id]||{};o.f=f;box[fotoDest.id]=o;if(fotoDest.tipo==='exh')v.exhMes[fotoDest.id]=o;await guardar('visits');render(true)}catch(x){}t.value=''}
   else if(t.id==='fileDia'&&t.files.length){await cargarDia(t.files);t.value=''}
   else if(t.id==='fileIn'&&t.files[0]){const m=$('#msgD');m.className='msg';m.textContent='Leyendo…';
     try{const wb=await leer(t.files[0]);if(pick==='mae'){const x=pMaestro(wb);if(!x)throw 'El maestro necesita las columnas SKU ANDINA, EAN y CATEGORIA.';S.mae=x}else if(pick==='base')S.base=pBase(wb);else if(pick==='stock'){S.stock=pStock(wb);S.stockF=t.files[0].name}else if(pick==='exh')S.exh=pExh(wb);else if(pick==='promo')S.promo=pPromo(wb);
