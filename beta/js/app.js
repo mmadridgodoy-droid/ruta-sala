@@ -94,5 +94,5 @@ async function restaurar(f){const m=$('#msgB');try{const d=JSON.parse(await f.te
   S.cfg=S.cfg||{sup:''};if(S.cfg.sup)S.cfg.sup=supN(S.cfg.sup);(S.base||[]).forEach(s=>{s.sup=supN(s.sup)});ALLV.forEach(v=>{v.sup=supN(v.sup)});
   const vv=$('.ver');if(vv)vv.textContent=APP_VER;
   if(!S.base||!S.stock)view='datos';render();
-  if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW',e))})();
+  if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;toast('Actualizando a la versión nueva…');setTimeout(()=>location.reload(),600)}});navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(e=>console.warn('SW',e))}})();
 window.__s360={filasEnvio,pendientesEnvio,calidad,nssRes,qClase,fechaArch,informe:(...a)=>informe(...a),S,get V(){return V},get ALLV(){return ALLV},pBase,pStock,pExh,pPromo,render,set cur(x){cur=x},puntaje,setView:x=>{view=x},DB,visita,nuevaVisita,respaldo,mkVisitId};
