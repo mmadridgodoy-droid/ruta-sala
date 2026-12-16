@@ -6,6 +6,16 @@ function xHoja(rows,cols,pcts){const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols'
 const eanN=e=>/^\d{1,15}$/.test(e)?Number(e):e;
 const ordP=(a,b)=>sortG(a[0]==='ANDINA'?'ANDINA · '+a[1]:a[0],b[0]==='ANDINA'?'ANDINA · '+b[1]:b[0]);
 function filasQ(v,p){return[['Empresa','Categoría','Tipo','EAN','Producto','Stock','Tránsito','Pedido Andina (SAP)','Estado de la acción','Responsable','Plazo','Comentario','Clasificación','Foto'],...p.q.map(x=>{const d=qNorm(v.q[x.id]),c=qClase(d),pd=pedidoDe(x);return[...[gStock(x).e,gStock(x).e==='ANDINA'?gStock(x).cat:''],TQ[x.t].n,eanN(x.e),x.d,x.st,x.tr||0,pd?pd.n.replace(/^\S+\s/,''):'',d?QN[d.est]:'Sin revisar',d&&d.resp||'',d&&d.plazo?fechaCL(d.plazo):'',d&&d.com||'',c.res?'Resuelto':c.gest?'Gestionado':c.acc?'Accionado':'Sin acción',d&&d.f?'Sí':'']}).sort(ordP)]}
+/* Exhibiciones del día: todas las salas visitadas hoy en un solo Excel */
+function visitasHoyExh(){const hoy=hoyISO();let L;if(typeof ALLV!=='undefined'){const m={};ALLV.concat(Object.values(V||{})).filter(v=>v&&v.fecha===hoy&&v.k).forEach(v=>{if(!m[v.k]||(m[v.k].ts||0)<(v.ts||0))m[v.k]=v});L=Object.values(m)}else L=Object.entries(V||{}).filter(([k,v])=>v&&v.fecha===hoy).map(([k,v])=>Object.assign({k},v));
+  return L.filter(v=>Object.keys(v.exh||{}).some(id=>v.exh[id]&&v.exh[id].e)||(v.exAd||[]).length)}
+function bajarExhDia(){const L=visitasHoyExh(),m=document.getElementById('msgExD');if(!L.length){if(m){m.className='msg';m.textContent='Hoy no hay exhibiciones marcadas.'}return}
+  const EST={si:'Implementada',par:'Parcial',no:'No implementada'},R=[['Fecha','Cadena','Local','Sala','Empresa','Categoría','Campaña','Tipo','Ubicación','Productos','Estado','Motivo','Foto']],AD=[['Fecha','Cadena','Local','Sala','Empresa','Categoría','Tipo','Ubicación','Productos','Foto']];let ni=0,np=0,nn=0;
+  L.forEach(v=>{const s=(S.base||[]).find(x=>x.k===v.k)||{};exhDe(v.k).forEach(x=>{const o=v.exh[x.id]||{},g=gExh(x);if(o.e==='si')ni++;else if(o.e==='par')np++;else if(o.e==='no')nn++;
+     R.push([hoyCL(),s.cadn||'',s.cod||'',s.n||v.k,g.e,g.e==='ANDINA'?g.cat:'',x.camp||'',x.tipo||'',x.ubi||'',x.prod||'',EST[o.e]||'Sin revisar',o.m||'',o.f?'Sí':''])});
+    (v.exAd||[]).forEach(a=>AD.push([hoyCL(),s.cadn||'',s.cod||'',s.n||v.k,(EMP_AD.find(e=>e[0]===a.emp)||[,a.emp])[1],a.cat||'',a.tipo,a.ubi||'',a.prod||'',a.f?'Sí':'']))});
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,xHoja(R,[11,12,8,26,10,14,22,14,22,50,15,20,5]),'Exhibiciones');if(AD.length>1)XLSX.utils.book_append_sheet(wb,xHoja(AD,[11,12,8,26,16,14,16,22,40,5]),'Adicionales');
+  try{XLSX.writeFile(wb,`Exhibiciones_${hoyISO()}_${L.length}salas.xlsx`);if(m){m.className='msg';m.textContent=`✓ ${L.length} salas · ${ni} implementadas · ${np} parciales · ${nn} no implementadas.`}}catch(e){if(m){m.className='msg err';m.textContent='No se pudo descargar.'}}}
 function bajarNF(){const v=visita(cur.k),p=puntaje(cur),m=$('#msg2');
   const rows=p.sk.filter(r=>!v.scan[r.e]).map(r=>{const g=gStock(r);return[g.e,g.cat,r.s,eanN(r.e),r.d,r.st,r.tr||0]}).sort((a,b)=>ordP(a,b)||String(a[4]).localeCompare(String(b[4])));
   if(!rows.length&&!p.q.length){if(m){m.className='msg';m.textContent='✓ No hay faltantes en esta sala.'}return}

@@ -41,6 +41,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(d.fix){editFix=d.fix;render(true);setTimeout(()=>{const i=$('#fixIn');if(i){i.focus();i.select()}},50);return}
   if(d.fixno){editFix=null;render(true);return}
   if(d.fixsave||d.fixdel){const x=(S.promo||[]).find(o=>o.id===(d.fixsave||d.fixdel));if(x){S.promoFix=S.promoFix||{};if(d.fixdel)delete S.promoFix[fixKey(x)];else{let val=($('#fixIn').value||'').trim();if(/^\d[\d.]*$/.test(val)){const mq=String(x.pr).match(/^\s*(\d+)\s*x/i);val=(mq?mq[1]+'x ':'')+'$'+Number(val.replace(/\./g,'')).toLocaleString('es-CL')}if(val&&val!==x.pr)S.promoFix[fixKey(x)]=val;else delete S.promoFix[fixKey(x)]}await guardar('promoFix')}editFix=null;render(true);return}
+  if(t.id==='btnExD'){bajarExhDia();return}
   if(d.foto){fotoDest={tipo:d.foto,id:d.id};$('#fotoIn').click();return}
   if(t.id==='btnExAd'){if(!v.exAd)v.exAd=[];const ubi=($('#exaUbi').value||'').trim();v.exAd.push({id:Date.now().toString(36),emp:$('#exaEmp').value,cat:$('#exaCat').value,tipo:$('#exaTipo').value,ubi,prod:($('#exaProd').value||'').trim(),t:Date.now()});guardar('visits');render(true);return}
   if(d.exadel!==undefined){(v.exAd||[]).splice(+d.exadel,1);guardar('visits');render(true);return}

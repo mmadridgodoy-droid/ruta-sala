@@ -108,7 +108,7 @@ table.vt{width:100%;border-collapse:collapse;font-size:13px}table.vt th{font-siz
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.5 · 16-12-2026</span></div></header>
+<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.6 · 16-12-2026</span></div></header>
 <main id="main"></main>
 <nav class="nav" id="nav"><div class="in">
   <button class="tab on" data-v="hoy">🏠<span>Hoy</span></button>
@@ -346,7 +346,7 @@ function vHoy(){
   return `<div class="card"><p class="eyebrow">${esc(new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'}))}</p><h1>Mi ruta de hoy</h1>
    <select id="supSel" aria-label="Supervisor" style="margin:8px 0 12px"><option value="">Todos los supervisores</option>${sups.map(x=>`<option${H(x)===H(S.cfg.sup)?' selected':''}>${esc(x)}</option>`).join('')}</select>
    <div class="kpis"><div class="kpi"><b>${ss.length}</b><span>salas</span></div><div class="kpi"><b style="color:var(--red)">${tQ}</b><span>quiebres</span></div><div class="kpi"><b>${hech}/${ss.length}</b><span>visitas cerradas</span></div></div></div>
-   ${tN?`<div class="alerta" style="margin:0 0 12px">⚠ ${tN} productos con stock NEGATIVO en tus salas. Están marcados en cada sala para pedir el ajuste.</div>`:''}<p class="eyebrow" style="margin-left:4px">Salas por prioridad</p>`+
+   ${tN?`<div class="alerta" style="margin:0 0 12px">⚠ ${tN} productos con stock NEGATIVO en tus salas. Están marcados en cada sala para pedir el ajuste.</div>`:''}${(()=>{const n=visitasHoyExh().length;return n?`<div class="card"><button class="btn pri blk" id="btnExD">⬇ Exhibiciones de hoy · ${n} sala${n>1?'s':''}</button><p class="mut" style="margin:6px 0 0">Un solo Excel con las exhibiciones de todas las salas que revisaste hoy. No necesitas cerrar las visitas.</p><div class="msg" id="msgExD"></div></div>`:''})()}<p class="eyebrow" style="margin-left:4px">Salas por prioridad</p>`+
    ss.map(({s,p,v})=>{const st=v&&v.fin?`<span class="tag t-grn">Cerrada · ${p.total} pts</span>`:v&&v.ini?`<span class="tag t-blu">En curso</span>`:'';const nQ=p.q.filter(x=>x.t==='Q').length,nT=p.q.filter(x=>x.t==='T').length,nN=p.q.filter(x=>x.t==='N').length;
      return `<div class="card sala" data-sala="${esc(s.k)}" tabindex="0"><div class="sc" style="background:${v&&v.fin?colorP(p.total):'var(--ink2)'}">${v&&v.fin?p.total:esc(s.cad==='CENCO'?s.cod:CADNOM[s.cad].slice(0,3).toUpperCase())}</div>
      <div><h3>${esc(s.n)}</h3><div class="m">${esc(s.cadn)} · ${esc(s.cod)}${s.jefe?' · Jefe: '+esc(s.jefe):''}</div>
@@ -496,6 +496,16 @@ function xHoja(rows,cols,pcts){const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols'
   if(rows.length>1&&ie>=0)ws['!autofilter']={ref:ws['!ref']};return ws}
 const eanN=e=>/^\d{1,15}$/.test(e)?Number(e):e;
 const ordP=(a,b)=>sortG(a[0]==='ANDINA'?'ANDINA · '+a[1]:a[0],b[0]==='ANDINA'?'ANDINA · '+b[1]:b[0]);
+/* Exhibiciones del día: todas las salas visitadas hoy en un solo Excel */
+function visitasHoyExh(){const hoy=hoyISO();let L;if(typeof ALLV!=='undefined'){const m={};ALLV.concat(Object.values(V||{})).filter(v=>v&&v.fecha===hoy&&v.k).forEach(v=>{if(!m[v.k]||(m[v.k].ts||0)<(v.ts||0))m[v.k]=v});L=Object.values(m)}else L=Object.entries(V||{}).filter(([k,v])=>v&&v.fecha===hoy).map(([k,v])=>Object.assign({k},v));
+  return L.filter(v=>Object.keys(v.exh||{}).some(id=>v.exh[id]&&v.exh[id].e)||(v.exAd||[]).length)}
+function bajarExhDia(){const L=visitasHoyExh(),m=document.getElementById('msgExD');if(!L.length){if(m){m.className='msg';m.textContent='Hoy no hay exhibiciones marcadas.'}return}
+  const EST={si:'Implementada',par:'Parcial',no:'No implementada'},R=[['Fecha','Cadena','Local','Sala','Empresa','Categoría','Campaña','Tipo','Ubicación','Productos','Estado','Motivo','Foto']],AD=[['Fecha','Cadena','Local','Sala','Empresa','Categoría','Tipo','Ubicación','Productos','Foto']];let ni=0,np=0,nn=0;
+  L.forEach(v=>{const s=(S.base||[]).find(x=>x.k===v.k)||{};exhDe(v.k).forEach(x=>{const o=v.exh[x.id]||{},g=gExh(x);if(o.e==='si')ni++;else if(o.e==='par')np++;else if(o.e==='no')nn++;
+     R.push([hoyCL(),s.cadn||'',s.cod||'',s.n||v.k,g.e,g.e==='ANDINA'?g.cat:'',x.camp||'',x.tipo||'',x.ubi||'',x.prod||'',EST[o.e]||'Sin revisar',o.m||'',o.f?'Sí':''])});
+    (v.exAd||[]).forEach(a=>AD.push([hoyCL(),s.cadn||'',s.cod||'',s.n||v.k,(EMP_AD.find(e=>e[0]===a.emp)||[,a.emp])[1],a.cat||'',a.tipo,a.ubi||'',a.prod||'',a.f?'Sí':'']))});
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,xHoja(R,[11,12,8,26,10,14,22,14,22,50,15,20,5]),'Exhibiciones');if(AD.length>1)XLSX.utils.book_append_sheet(wb,xHoja(AD,[11,12,8,26,16,14,16,22,40,5]),'Adicionales');
+  try{XLSX.writeFile(wb,`Exhibiciones_${hoyISO()}_${L.length}salas.xlsx`);if(m){m.className='msg';m.textContent=`✓ ${L.length} salas · ${ni} implementadas · ${np} parciales · ${nn} no implementadas.`}}catch(e){if(m){m.className='msg err';m.textContent='No se pudo descargar.'}}}
 function bajarNF(){const v=visita(cur.k),p=puntaje(cur),m=$('#msg2');
   const rows=p.sk.filter(r=>!v.scan[r.e]).map(r=>{const g=gStock(r);return[g.e,g.cat,r.s,eanN(r.e),r.d,r.st,r.tr||0]}).sort((a,b)=>ordP(a,b)||String(a[4]).localeCompare(String(b[4])));
   if(!rows.length){m.className='msg';m.textContent='✓ No hay productos con stock pendientes.';return}
@@ -540,6 +550,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(d.fix){editFix=d.fix;render(true);setTimeout(()=>{const i=$('#fixIn');if(i){i.focus();i.select()}},50);return}
   if(d.fixno){editFix=null;render(true);return}
   if(d.fixsave||d.fixdel){const x=(S.promo||[]).find(o=>o.id===(d.fixsave||d.fixdel));if(x){S.promoFix=S.promoFix||{};if(d.fixdel)delete S.promoFix[fixKey(x)];else{let val=($('#fixIn').value||'').trim();if(/^\d[\d.]*$/.test(val)){const mq=String(x.pr).match(/^\s*(\d+)\s*x/i);val=(mq?mq[1]+'x ':'')+'$'+Number(val.replace(/\./g,'')).toLocaleString('es-CL')}if(val&&val!==x.pr)S.promoFix[fixKey(x)]=val;else delete S.promoFix[fixKey(x)]}await guardar('promoFix')}editFix=null;render(true);return}
+  if(t.id==='btnExD'){bajarExhDia();return}
   if(d.foto){fotoDest={tipo:d.foto,id:d.id};$('#fotoIn').click();return}
   if(t.id==='btnExAd'){if(!v.exAd)v.exAd=[];const ubi=($('#exaUbi').value||'').trim();v.exAd.push({id:Date.now().toString(36),emp:$('#exaEmp').value,cat:$('#exaCat').value,tipo:$('#exaTipo').value,ubi,prod:($('#exaProd').value||'').trim(),t:Date.now()});guardar('visits');render(true);return}
   if(d.exadel!==undefined){(v.exAd||[]).splice(+d.exadel,1);guardar('visits');render(true);return}
