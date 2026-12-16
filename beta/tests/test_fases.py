@@ -58,6 +58,8 @@ with sync_playwright() as p:
     pg.fill('[data-nssi="SABORES|t"]','10'); pg.locator('[data-nssi="SABORES|t"]').dispatch_event('change'); pg.wait_for_timeout(150)
     ok('NSS no cambia el puntaje comercial',pg.evaluate("window.__s360.puntaje(window.__s360.S.base.find(x=>x.k==='%s')).total"%sala)==pt0)
     # Fase 4: acuerdos y precios
+    pg.click('[data-paso="6"]'); pg.wait_for_timeout(300)
+    ok('Ofertas muestran precio y oferta del año pasado a la misma fecha',pg.locator('text=Año pasado').count()>0,pg.evaluate("(window.__s360.S.promo.find(x=>x.pl)||{}).pl"))
     pg.click('[data-paso="7"]'); pg.wait_for_timeout(200)
     pg.click('[data-actpl] >> nth=0'); pg.fill('#acuIn','Liberar punta de góndola'); pg.click('#btnAcu'); pg.wait_for_timeout(150)
     pg.fill('#preProd','COCA COLA 3L'); pg.fill('#preVis','2990'); pg.fill('#preOk','2690'); pg.click('#btnPre')
@@ -91,6 +93,16 @@ with sync_playwright() as p:
     pg.click('[data-v=hist]'); pg.wait_for_timeout(300); pg.click('div[data-hist] >> nth=1'); pg.wait_for_timeout(300)
     ok('Historial: la visita guardada se abre',pg.locator('[data-histpdf]').count()==1 and pg.locator('.report').count()==1)
     pg.screenshot(path='/tmp/hist.png')
+    # envío a OneDrive
+    pg.click('[data-v=hist]'); pg.wait_for_timeout(300)
+    ok('Historial ofrece enviar visitas cerradas',pg.locator('#btnEnv').count()==1 and '(1)' in pg.inner_text('#btnEnv'))
+    with pg.expect_download() as d: pg.click('#btnEnv')
+    d.value.save_as('/tmp/env.xlsx'); we=openpyxl.load_workbook('/tmp/env.xlsx')
+    vis=list(we['Visitas'].iter_rows(values_only=True))
+    ok('Excel de envío con hojas planas',we.sheetnames==['Visitas','NSS','Quiebres','Acuerdos','Precios','Ofertas'] and len(vis)==2 and vis[0][0]=='VisitaID',str(we.sheetnames))
+    ok('Fila de visita con NSS y puntaje',vis[1][10] is not None and vis[1][13] is not None,str(vis[1][:16]))
+    ok('Nombre de archivo con supervisor y fecha',d.value.suggested_filename.startswith('Sala360_'),d.value.suggested_filename)
+    pg.wait_for_timeout(300); ok('Visitas enviadas ya no quedan pendientes',pg.evaluate(W+".pendientesEnvio().length")==0)
     # offline
     pg.wait_for_timeout(1200); ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(1500)
     ok('Abre sin internet con los archivos nuevos',pg.evaluate("typeof informe==='function'&&typeof pNSS==='function'"))

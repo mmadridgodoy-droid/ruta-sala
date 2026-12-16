@@ -3,7 +3,7 @@
 let pick=null;
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.grp')){if(d.open)openG.add(d.dataset.g);else openG.delete(d.dataset.g)}},true);
 document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-sala],[data-go],[data-hist]');if(!t)return;const d=t.dataset;
-  if(d.v){view=d.v;render();return}
+  if(d.v){view=d.v;if(d.v==='hist')histSel=null;render();return}
   if(d.go){view=d.go;render();return}
   if(d.sala){cur=(S.base||[]).find(s=>s.k===d.sala);paso=1;f1q='todos';f2={cat:'',vista:'pend'};f4={g:'',sub:''};openG=new Set();view='visita';render();return}
   if(d.paso){paso=+d.paso;render();return}
@@ -18,6 +18,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(d.histxls){const vv=ALLV.find(x=>x.id===d.histxls);if(vv)excel(vv,salaDe(vv.k));return}
   if(d.histpdf){const vv=ALLV.find(x=>x.id===d.histpdf);if(vv)informe(vv,salaDe(vv.k));return}
   if(t.id==='btnPdf'){informe(v,cur);return}
+  if(t.id==='btnEnv'||t.id==='btnEnvHoy'){t.disabled=true;await enviarVisitas(t.id==='btnEnvHoy'?'hoy':'pend');t.disabled=false;return}
   if(t.id==='btnPrt'){try{window.print()}catch(x){}return}
   if(t.id==='btnPrtX'){document.body.classList.remove('printing');return}
   if(v&&v.fin&&(d.q!==undefined||d.sc||d.ex||d.of||d.cmp||d.cmpadd||d.cmpdel||d.foto||d.fix||d.qe||d.nss||d.ace||d.acdel!==undefined||d.actpl||d.predel!==undefined||d.bpdel!==undefined||['btnAcu','btnPre','btnBp'].includes(t.id))){const b=document.createElement('div');b.className='toastc';b.textContent='🔒 Visita cerrada: inicia una nueva en el Cierre';document.body.appendChild(b);setTimeout(()=>b.remove(),2200);return}
@@ -94,4 +95,4 @@ async function restaurar(f){const m=$('#msgB');try{const d=JSON.parse(await f.te
   const vv=$('.ver');if(vv)vv.textContent=APP_VER;
   if(!S.base||!S.stock)view='datos';render();
   if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW',e))})();
-window.__s360={calidad,nssRes,qClase,fechaArch,informe:(...a)=>informe(...a),S,get V(){return V},get ALLV(){return ALLV},pBase,pStock,pExh,pPromo,render,set cur(x){cur=x},puntaje,setView:x=>{view=x},DB,visita,nuevaVisita,respaldo,mkVisitId};
+window.__s360={filasEnvio,pendientesEnvio,calidad,nssRes,qClase,fechaArch,informe:(...a)=>informe(...a),S,get V(){return V},get ALLV(){return ALLV},pBase,pStock,pExh,pPromo,render,set cur(x){cur=x},puntaje,setView:x=>{view=x},DB,visita,nuevaVisita,respaldo,mkVisitId};
