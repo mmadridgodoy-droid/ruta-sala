@@ -108,7 +108,7 @@ table.vt{width:100%;border-collapse:collapse;font-size:13px}table.vt th{font-siz
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.2 · 15-12-2026</span></div></header>
+<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.3 · 16-12-2026</span></div></header>
 <main id="main"></main>
 <nav class="nav" id="nav"><div class="in">
   <button class="tab on" data-v="hoy">🏠<span>Hoy</span></button>
@@ -200,7 +200,7 @@ function pMaestro(wb){const t=hoja(wb,['EAN','CATEGORIA'],null,['SKU ANDINA','CO
 /* formatos de bajada cruda por cadena */
 const CRUDOS=[
   {cad:'WM',n:'Walmart',need:['NRO SALA WM','SKU ANDINA','STOCK','TRANSITOS'],map:(t,g)=>t.rows.map(r=>({cod:sx(r[g('NRO SALA WM')]),sku:nz(r[g('SKU ANDINA')]),d:sx(r[g('DESCRIPCION ANDINA')]),c:sx(r[g('SUBCATEGORIA')]),st:N(r[g('STOCK')]),tr:N(r[g('TRANSITOS')]),mn:null}))},
-  {cad:'CENCO',n:'Cencosud',need:['DESCRIPCION SALA','SKU DESCRIPCION','STOCK'],map:(t,g)=>t.rows.map(r=>{const sd=sx(r[g('SKU DESCRIPCION')]),m=sd.match(/^\s*(\d+)\s*-\s*(.*)$/);return{cod:(sx(r[g('DESCRIPCION SALA')]).match(/^\s*([A-Z]?\d+)/i)||['',''])[1],sku:m?m[1]:'',d:m?m[2]:sd,c:'',st:N(r[g('STOCK')]),tr:N(r[g('TRANSITO')]),mn:N(r[g('MIN PRES')])}})},
+  {cad:'CENCO',n:'Cencosud',need:['SKU DESCRIPCION','STOCK','INSTOCK'],map:(t,g)=>{const iS=g('DESCRIPCION SALA')>=0?g('DESCRIPCION SALA'):0;return t.rows.map(r=>{const sd=sx(r[g('SKU DESCRIPCION')]),m=sd.match(/^\s*(\d+)\s*-\s*(.*)$/);return{cod:(sx(r[iS]).match(/^\s*([A-Z]?\d+)/i)||['',''])[1],sku:m?m[1]:'',d:m?m[2]:sd,c:'',st:N(r[g('STOCK')]),tr:N(r[g('TRANSITO')]),mn:N(r[g('MIN PRES')])}})}},
   {cad:'SMU',n:'SMU',need:['CENTRO','SKU ANDINA','SUMA DE STOCK_SINTRANSITO'],map:(t,g)=>t.rows.map(r=>({cod:sx(r[g('CENTRO')]),sku:nz(r[g('SKU ANDINA')]),d:sx(r[g('DESMATERIAL')]),c:sx(r[g('CAT ANDINA')]),st:N(r[g('SUMA DE STOCK_SINTRANSITO')]),tr:N(r[g('SUMA DE STOCK_ENTRANSITO')]),mn:N(r[g('SUMA DE MINIMO_PRESENTACION')])}))},
   {cad:'TOTTUS',n:'Tottus',need:['COD LOCALFISICO','SKU ANDINA','STOCK SALA'],map:(t,g)=>t.rows.map(r=>({cod:sx(r[g('COD LOCALFISICO')]),sku:nz(r[g('SKU ANDINA')]),d:sx(r[g('DESC SKU')]),c:sx(r[g('CATEGORIA ANDINA')]),st:N(r[g('STOCK SALA')]),tr:N(r[g('ON ORDER.')]),mn:N(r[g('MIN PRESENT')])}))}];
 function pCrudo(wb){const out=[];for(const f of CRUDOS){const t=hoja(wb,f.need);if(!t)continue;const g=k=>t.h.indexOf(H(k));const keys=new Set((S.base||[]).map(s=>s.k)),M=S.mae||{};let sinE=0;
