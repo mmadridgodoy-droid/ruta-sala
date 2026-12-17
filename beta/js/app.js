@@ -5,9 +5,10 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches(
 document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-sala],[data-go],[data-hist]');if(!t)return;const d=t.dataset;
   if(d.v){view=d.v;if(d.v==='hist')histSel=null;render();return}
   if(d.go){view=d.go;render();return}
-  if(d.sala){cur=(S.base||[]).find(s=>s.k===d.sala);paso=1;f1q='todos';f2={cat:'',vista:'pend'};f4={g:'',sub:''};openG=new Set();view='visita';render();return}
+  if(d.sala){cur=(S.base||[]).find(s=>s.k===d.sala);paso=1;f1q='todos';f3='';f2={cat:'',vista:'pend'};f4={g:'',sub:''};openG=new Set();view='visita';render();return}
   if(d.paso){paso=+d.paso;render();return}
   if(d.f1){f1q=d.f1;render(true);return}
+  if(d.f3!==undefined){f3=d.f3;render(true);return}
   if(d.f2){f2.vista=d.f2;render(true);return}
   if(d.f4s!==undefined){f4.sub=d.f4s;render(true);return}
   if(d.pick){pick=d.pick;$('#fileIn').click();return}
@@ -42,7 +43,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(d.fixno){editFix=null;render(true);return}
   if(d.fixsave||d.fixdel){const x=(S.promo||[]).find(o=>o.id===(d.fixsave||d.fixdel));if(x){S.promoFix=S.promoFix||{};if(d.fixdel)delete S.promoFix[fixKey(x)];else{let val=($('#fixIn').value||'').trim();if(/^\d[\d.]*$/.test(val)){const mq=String(x.pr).match(/^\s*(\d+)\s*x/i);val=(mq?mq[1]+'x ':'')+'$'+Number(val.replace(/\./g,'')).toLocaleString('es-CL')}if(val&&val!==x.pr)S.promoFix[fixKey(x)]=val;else delete S.promoFix[fixKey(x)]}await guardar('promoFix')}editFix=null;render(true);return}
   if(t.id==='btnExD'){bajarExhDia();return}
-  if(d.foto){fotoDest={tipo:d.foto,id:d.id};$('#fotoIn').click();return}
+  if(d.foto){fotoDest={tipo:d.foto,id:d.id};const fi=$('#fotoIn');if(d.gal)fi.removeAttribute('capture');else fi.setAttribute('capture','environment');fi.click();return}
   if(t.id==='btnExAd'){if(!v.exAd)v.exAd=[];const ubi=($('#exaUbi').value||'').trim();v.exAd.push({id:Date.now().toString(36),emp:$('#exaEmp').value,cat:$('#exaCat').value,tipo:$('#exaTipo').value,ubi,prod:($('#exaProd').value||'').trim(),t:Date.now()});guardar('visits');render(true);return}
   if(d.exadel!==undefined){(v.exAd||[]).splice(+d.exadel,1);guardar('visits');render(true);return}
   if(t.id==='btnCloseScan')cerrarScan();else if(t.id==='btnQ2')buscar($('#q2').value);else if(t.id==='btnVoz')voz();
@@ -89,6 +90,13 @@ async function restaurar(f){const m=$('#msgB');try{const d=JSON.parse(await f.te
   KV_KEYS.forEach(k=>{S[k]=d.kv[k]??null});S.cfg=S.cfg||{sup:''};ALLV=d.visits;V={};cur=null;render();const m2=$('#msgB');if(m2){m2.className='msg';m2.textContent=`✓ Restaurado: ${d.visits.length} visitas.`}}
  catch(e){if(m){m.className='msg err';m.textContent=String(e.message||e)}}}
 /* ---------- inicio y migración ---------- */
+/* Volver donde estaba: guarda pantalla, sala, paso, filtro y posición al salir de la app */
+function guardarPos(){try{localStorage.setItem('s360pos',JSON.stringify({view,k:cur&&cur.k,paso,f3:typeof f3!=='undefined'?f3:'',y:Math.round(window.scrollY||0),t:Date.now(),d:hoyISO()}))}catch(e){}}
+function volverPos(){try{const o=JSON.parse(localStorage.getItem('s360pos')||'null');if(!o||o.d!==hoyISO()||Date.now()-o.t>8*3600e3)return false;
+  if(o.k){const s=(S.base||[]).find(x=>x.k===o.k);if(!s)return false;cur=s}if(o.view==='visita'&&!cur)return false;view=o.view||'hoy';paso=o.paso||1;if(typeof f3!=='undefined')f3=o.f3||'';render();setTimeout(()=>window.scrollTo(0,o.y||0),60);return true}catch(e){return false}}
+/* Ahorro de batería: al salir de la app se apaga la cámara y se guarda dónde estabas */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){guardarPos();try{if(typeof stream!=='undefined'&&stream)cerrarScan()}catch(e){}}});
+window.addEventListener('pagehide',guardarPos);
 (async()=>{try{const mg=await DB.get('migrado');if(!mg){const old=await leerV1();if(old){const kv={};KV_KEYS.forEach(k=>{if(old[k]!=null)kv[k]=old[k]});const vs=[];
       Object.entries(old.visits||{}).forEach(([k,v])=>{if(!tieneDatos(v))return;const f=v.fecha||hoyISO(),hm=/^(\d{1,2}):(\d{2})/.exec(v.ini||'');const ts=new Date(f+'T'+(hm?hm[1].padStart(2,'0')+':'+hm[2]:'08:00')+':00').getTime()||Date.now();
         const sup=supN(((old.base||[]).find(s=>s.k===k)||{}).sup||'');vs.push(Object.assign({},JSON.parse(JSON.stringify(v)),{id:mkVisitId(k,f,sup,ts),k,sup,ts,migrada:true,comp:v.comp||{}}))});
@@ -96,6 +104,6 @@ async function restaurar(f){const m=$('#msgB');try{const d=JSON.parse(await f.te
   for(const k of KV_KEYS.concat(['migrado'])){try{const x=await DB.get(k);if(x!=null)S[k]=x}catch(e){}}try{ALLV=await DB.allVisits()}catch(e){ALLV=[]}
   S.cfg=S.cfg||{sup:''};if(S.cfg.sup)S.cfg.sup=supN(S.cfg.sup);(S.base||[]).forEach(s=>{s.sup=supN(s.sup)});ALLV.forEach(v=>{v.sup=supN(v.sup)});
   const vv=$('.ver');if(vv)vv.textContent=APP_VER;
-  if(!S.base||!S.stock)view='datos';render();
+  if(!S.base||!S.stock){view='datos';render()}else if(!volverPos())render();
   if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;setTimeout(()=>location.reload(),600)}});navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(e=>console.warn('SW',e))}})();
 window.__s360={filasEnvio,pendientesEnvio,calidad,nssRes,qClase,fechaArch,informe:(...a)=>informe(...a),S,get V(){return V},get ALLV(){return ALLV},pBase,pStock,pExh,pPromo,render,set cur(x){cur=x},puntaje,setView:x=>{view=x},DB,visita,nuevaVisita,respaldo,mkVisitId};
