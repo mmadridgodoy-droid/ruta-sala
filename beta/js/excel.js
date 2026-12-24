@@ -16,6 +16,17 @@ function bajarExhDia(){const L=visitasHoyExh(),m=document.getElementById('msgExD
     (v.exAd||[]).forEach(a=>AD.push([hoyCL(),s.cadn||'',s.cod||'',s.n||v.k,(EMP_AD.find(e=>e[0]===a.emp)||[,a.emp])[1],a.cat||'',a.tipo,a.ubi||'',a.prod||'',a.f?'Sí':'']))});
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,xHoja(R,[11,12,8,26,10,14,22,14,22,50,15,20,5]),'Exhibiciones');if(AD.length>1)XLSX.utils.book_append_sheet(wb,xHoja(AD,[11,12,8,26,16,14,16,22,40,5]),'Adicionales');
   try{XLSX.writeFile(wb,`Exhibiciones_${hoyISO()}_${L.length}salas.xlsx`);if(m){m.className='msg';m.textContent=`✓ ${L.length} salas · ${ni} implementadas · ${np} parciales · ${nn} no implementadas.`}}catch(e){if(m){m.className='msg err';m.textContent='No se pudo descargar.'}}}
+/* Lista de góndola según el filtro actual (categoría + vista), para descargar solo eso */
+const obs2=(r,v)=>v.scan[r.e]?(r.st>0?'OK':'Encontrado pero sistema dice stock '+f1(r.st||0)):(r.st>0?'Con stock y NO encontrado':'Sin stock (quiebre)');
+function lista2(v,p){const l0=p.all.filter(r=>!f2.cat||gLab(gStock(r))===f2.cat);
+  return f2.vista==='enc'?l0.filter(r=>v.scan[r.e]):f2.vista==='nc'?l0.filter(r=>v.scan[r.e]&&!(r.st>0)):f2.vista==='todos'?l0:l0.filter(r=>!v.scan[r.e])}
+function bajarVista2(){const v=visita(cur.k),p=puntaje(cur),m=document.getElementById('msgV2'),L=lista2(v,p);
+  if(!L.length){if(m){m.className='msg';m.textContent='No hay productos en esta vista.'}return}
+  const nomV={pend:'Faltantes',enc:'Encontrados',nc:'No cuadra',todos:'Todos'}[f2.vista]||'';
+  const rows=L.map(r=>{const g=gStock(r);return[g.e,g.cat||'',r.s||'',eanN(r.e),r.d,r.st??0,r.tr||0,v.scan[r.e]?'Encontrado':'No encontrado',obs2(r,v)]}).sort((a,b)=>String(a[1]).localeCompare(String(b[1]))||a[5]-b[5]);
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,xHoja([['EMPRESA','CATEGORIA','SUBCATEGORIA','EAN','PRODUCTO','STOCK','TRANSITO','ESTADO','OBSERVACION'],...rows],[10,16,18,15,42,8,9,13,34]),'Gondola');
+  const cat=(f2.cat||'Todas').replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g,'_').slice(0,30);
+  try{XLSX.writeFile(wb,`Gondola_${cur.cod}_${cat}_${nomV.replace(/ /g,'_')}_${hoyISO()}.xlsx`);if(m){m.className='msg';m.textContent=`✓ ${rows.length} productos · ${f2.cat||'todas las categorías'} · ${nomV}`}}catch(e){if(m){m.className='msg err';m.textContent='No se pudo descargar.'}}}
 function bajarNF(){const v=visita(cur.k),p=puntaje(cur),m=$('#msg2');
   const rows=p.sk.filter(r=>!v.scan[r.e]).map(r=>{const g=gStock(r);return[g.e,g.cat,r.s,eanN(r.e),r.d,r.st,r.tr||0]}).sort((a,b)=>ordP(a,b)||String(a[4]).localeCompare(String(b[4])));
   if(!rows.length&&!p.q.length){if(m){m.className='msg';m.textContent='✓ No hay faltantes en esta sala.'}return}

@@ -10,9 +10,9 @@ function pComp(v,p){const R=compRes(v);
   return `<div class="card"><p class="eyebrow">Paso 5 · Competencia</p><h2>Exhibiciones: nosotros vs. competencia</h2>
    <div class="row" style="flex-wrap:nowrap;gap:14px;margin:6px 0 4px"><div class="cbig" style="color:${colC(R.pc)}">${R.pc==null?'–':Math.round(R.pc*100)+'%'}</div><div><b>${txtC(R.pc)}</b><div class="mut">Nuestras ${R.n} · Competencia ${R.c}</div><div class="mut" style="font-size:12px">% de las exhibiciones de la sala que son nuestras</div></div></div>
    <p class="mut" style="margin:6px 0 0">Cuenta con + y − cada exhibición por categoría. El detalle de la competencia (empresa, marca, tipo y foto) es opcional.</p></div>`+
-  R.rows.map(r=>{const t=r.n+r.c;return `<div class="card cc"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${esc(r.cat)}</b><span style="font-weight:900;color:${colC(r.pc)}">${r.pc==null?'':Math.round(r.pc*100)+'% · '+txtC(r.pc)}</span></div>
+  R.rows.map(r=>{const t=r.n+r.c;return `<div class="card cc"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${r.cat==='PISCO Y LICORES'?'PISCO · CAPEL vs competencia':esc(r.cat)}</b><span style="font-weight:900;color:${colC(r.pc)}">${r.pc==null?'':Math.round(r.pc*100)+'% · '+txtC(r.pc)}</span></div>
    ${t?`<div class="cbar"><i style="width:${r.n/t*100}%"></i></div>`:''}
-   <div class="ccr"><span>🟢 Nuestras</span><button class="opt" data-cmp="${esc(r.cat)}|n|-1" aria-label="Restar">−</button><b>${r.n}</b><button class="opt" data-cmp="${esc(r.cat)}|n|1" aria-label="Sumar">+</button></div>
+   <div class="ccr"><span>🟢 ${r.cat==='PISCO Y LICORES'?'Capel':'Nuestras'}</span><button class="opt" data-cmp="${esc(r.cat)}|n|-1" aria-label="Restar">−</button><b>${r.n}</b><button class="opt" data-cmp="${esc(r.cat)}|n|1" aria-label="Sumar">+</button></div>
    <div class="ccr"><span>🔴 Competencia</span><button class="opt" data-cmp="${esc(r.cat)}|c|-1" aria-label="Restar">−</button><b>${r.c}</b><button class="opt" data-cmp="${esc(r.cat)}|c|1" aria-label="Sumar">+</button></div>
    ${r.det.map((d,i)=>`<div class="cdet"><select class="opt" data-cmpe="${esc(r.cat)}|${i}|emp">${EMPS_COMP.map(e=>`<option${d.emp===e?' selected':''}>${e}</option>`).join('')}</select><select class="opt" data-cmpe="${esc(r.cat)}|${i}|tipo">${TIPOS_COMP.map(e=>`<option${d.tipo===e?' selected':''}>${e}</option>`).join('')}</select><input type="text" class="opt" data-cmpe="${esc(r.cat)}|${i}|marca" value="${esc(d.marca||'')}" placeholder="Marca" style="width:auto;max-width:46%">${d.f?`<img class="thumb" src="${d.f}" alt="Foto">`:''}<button class="opt" data-foto="cmp" data-id="${esc(r.cat)}|${i}">📷</button><button class="opt" data-cmpdel="${esc(r.cat)}|${i}" aria-label="Quitar">✕</button></div>`).join('')}
    <button class="opt" data-cmpadd="${esc(r.cat)}" style="margin-top:6px">＋ Detalle de competencia</button></div>`}).join('')}
@@ -32,7 +32,7 @@ let editFix=null;
 /* ---------- modelo de sala ---------- */
 const SALAS_EXCL=new Set(['CENCO|1','CENCO|2','SMU|3045']);/* Easy IV Región y M10 Victoria */
 const salas=()=>(S.base||[]).filter(s=>!SALAS_EXCL.has(s.k)&&(!S.cfg.sup||H(s.sup)===H(S.cfg.sup)));
-const stockDe=k=>(S.stock||[]).filter(r=>r.k===k);
+const stockDe=k=>(S.stock||[]).filter(r=>r.k===k).map(r=>{if(typeof r.st==='number'&&r.st%1!==0){r.stRaw=r.st;r.st=Math.floor(r.st);r.dec=1}return r});
 /* LINEAL / LÍNEA es góndola, no exhibición. Repara textos con tildes mal codificadas (Ã³, Âº). */
 const CP1252={'€':128,'‚':130,'ƒ':131,'„':132,'…':133,'†':134,'‡':135,'ˆ':136,'‰':137,'Š':138,'‹':139,'Œ':140,'Ž':142,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'˜':152,'™':153,'š':154,'›':155,'œ':156,'ž':158,'Ÿ':159};
 const fixTxt=t=>{t=String(t||'');if(!/[ÃÂ]/.test(t))return t;const b=[];for(const ch of t){const c=ch.charCodeAt(0);if(c<256)b.push(c);else if(CP1252[ch]!==undefined)b.push(CP1252[ch]);else return t}try{return new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(b))}catch(e){return t}};

@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Fase 3: flujo de acción de quiebres ---------- */
-const QEST=[['sr','Sin revisar'],['sv','Stock validado'],['rp','Reposición solicitada'],['aj','Ajuste / acoteo solicitado'],['th','Tránsito hoy'],['tm','Tránsito mañana'],['tp','Tránsito posterior'],['pd','Pedido solicitado'],['ec','Escalado a comprador'],['rs','Resuelto'],['nr','No resuelto']];
+const QEST=[['sr','Sin revisar'],['sv','Stock validado'],['rp','Reposición solicitada'],['aj','Solicitud de conteo / ajuste'],['th','Tránsito hoy'],['tm','Tránsito mañana'],['tp','Tránsito posterior'],['pd','Pedido solicitado'],['ec','Escalado a comprador'],['rs','Resuelto'],['nr','No resuelto']];
 const QN=Object.fromEntries(QEST);
 const RESP=['Jefe de sala','Reponedor','Comprador cadena','Andina preventa','Andina transporte','Supervisor','Otro'];
 const QDEF={sv:['Supervisor',0],rp:['Reponedor',0],aj:['Jefe de sala',0],th:['Andina transporte',0],tm:['Andina transporte',1],tp:['Andina transporte',3],pd:['Andina preventa',1],ec:['Comprador cadena',2]};
@@ -25,7 +25,7 @@ function qFila(x,v,ro){const d=qNorm(v.q[x.id]),c=qClase(d),rp=repite(v,x),dis=r
      ${d.f?`<img class="thumb" src="${d.f}" alt="Foto">`:''}${ro?'':`<button class="opt" data-foto="q" data-id="${esc(x.id)}">📷${d.f?'':' Foto'}</button>`}</div>`:''}</div>`}
 
 /* ---------- Fase 3: NSS (caras nuestras / caras totales) ---------- */
-const CATS_NSS=['COLAS','SABORES','AGUAS','JUGOS','ENERGÉTICAS','ISOTÓNICAS','CERVEZAS','VINOS','PISCO Y LICORES'];
+const CATS_NSS=['COLAS','SABORES','AGUAS','JUGOS','ENERGÉTICAS','ISOTÓNICAS','CERVEZAS','VINOS'];
 function nssRes(v){const o=(v&&v.nss)||{};let n=0,t=0,err=0;const rows=CATS_NSS.map(cat=>{const r=o[cat]||{},a=+r.n||0,b=+r.t||0,bad=a>b&&b>0||(a>0&&!b);if(bad)err++;if(b&&!bad){n+=a;t+=b}return{cat,n:a,t:b,bad,pc:b&&!bad?a/b:null}});return{rows,n,t,err,pc:t?n/t:null,cats:rows.filter(r=>r.pc!=null).length}}
 function nssPrev(v){const pv=ALLV.filter(x=>x.k===v.k&&x.id!==v.id&&(x.ts||0)<(v.ts||0)&&nssRes(x).pc!=null).sort((a,b)=>b.ts-a.ts)[0];return pv?{pc:nssRes(pv).pc,fecha:pv.fecha,R:nssRes(pv)}:null}
 const colN=pc=>pc==null?'var(--mut)':pc>=.5?'var(--green)':pc>=.35?'var(--amber)':'var(--red)';

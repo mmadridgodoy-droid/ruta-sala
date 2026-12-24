@@ -11,9 +11,9 @@ function pBase(wb){const t=hoja(wb,['NUMERO DE LOCAL','NOMBRE LOCAL','CADENA','S
 function pStock(wb){const out=[];const map={WM:'WM',CENCO:'CENCO',TOTTUS:'TOTTUS',SMU:'SMU'};
   for(const n of wb.SheetNames){const cad=map[H(n)];if(!cad)continue;const t=hoja(wb,['EAN','STOCK'],n);if(!t)continue;
     const one=(...k)=>{for(const x of k){const i=t.h.indexOf(H(x));if(i>=0)return i}return -1};
-    const iCod=one('NRO SALA WM','COD LOCALFISICO','CENTRO'),iNom=one('NOMBRE SALA'),iE=one('EAN'),iSku=one('SKU ANDINA','ANDINA'),iD=one('DESCRIPCION ANDINA','PRODUCTO'),iC=one('CATEGORIA'),iS=one('SUBCATEGORIA','SUB CATEGORIA'),iSt=one('STOCK'),iTr=one('TRANSITOS','TRANSITO'),iMin=one('MIN PRES','MIN PRESENT');
+    const iCod=one('NRO SALA WM','COD LOCALFISICO','CENTRO'),iNom=one('NOMBRE SALA'),iE=one('EAN'),iSku=one('SKU ANDINA','ANDINA'),iD=one('DESCRIPCION ANDINA','PRODUCTO'),iC=one('CATEGORIA'),iS=one('SUBCATEGORIA','SUB CATEGORIA'),iSt=one('STOCK'),iTr=one('TRANSITOS','TRANSITO'),iMin=one('MIN PRES','MIN PRESENT'),iSc=one('SKU CENCO','SKU SMU','SKU TOTTUS','ITEM NBR','SKU WM');
     for(const r of t.rows){let cod=iCod>=0?String(r[iCod]??'').trim():'';if(!cod&&iNom>=0){const m=String(r[iNom]??'').match(/^\s*([A-Z]?\d+)/i);cod=m?m[1]:''}cod=cod.toUpperCase();if(!cod)continue;
-      out.push({k:cad+'|'+cod,e:nz(r[iE]),sku:String(r[iSku]??'').trim(),d:String(r[iD]??'').trim(),c:String(r[iC]??'').trim().toUpperCase()||'SIN CATEGORÍA',s:String(r[iS]??'').trim(),st:N(r[iSt]),tr:iTr>=0?N(r[iTr]):null,mn:iMin>=0?N(r[iMin]):null});}}
+      out.push({k:cad+'|'+cod,e:nz(r[iE]),sc:iSc>=0?String(r[iSc]??'').trim():'',sku:String(r[iSku]??'').trim(),d:String(r[iD]??'').trim(),c:String(r[iC]??'').trim().toUpperCase()||'SIN CATEGORÍA',s:String(r[iS]??'').trim(),st:N(r[iSt]),tr:iTr>=0?N(r[iTr]):null,mn:iMin>=0?N(r[iMin]):null});}}
   if(!out.length)throw 'No encontré las hojas WM, CENCO, TOTTUS o SMU con EAN y STOCK.';return out}
 const fd=v=>v instanceof Date?v.toLocaleDateString('es-CL'):String(v??'').trim();
 function pExh(wb){const t=hoja(wb,['CADENA','COD_LOCAL','PROVEEDOR','TIPO_EXHIBICION']);if(!t)throw 'El archivo de exhibiciones necesita el formato consolidado (CADENA, COD_LOCAL, PROVEEDOR, TIPO_EXHIBICION…).';
@@ -43,13 +43,13 @@ function pMaestro(wb){const t=hoja(wb,['EAN','CATEGORIA'],null,['SKU ANDINA','CO
   return Object.keys(m).length?m:null}
 /* formatos de bajada cruda por cadena */
 const CRUDOS=[
-  {cad:'WM',n:'Walmart',need:['NRO SALA WM','SKU ANDINA','STOCK','TRANSITOS'],map:(t,g)=>t.rows.map(r=>({cod:sx(r[g('NRO SALA WM')]),sku:nz(r[g('SKU ANDINA')]),d:sx(r[g('DESCRIPCION ANDINA')]),c:sx(r[g('SUBCATEGORIA')]),st:N(r[g('STOCK')]),tr:N(r[g('TRANSITOS')]),mn:null}))},
-  {cad:'CENCO',n:'Cencosud',need:['SKU DESCRIPCION','STOCK','INSTOCK'],map:(t,g)=>{const iS=g('DESCRIPCION SALA')>=0?g('DESCRIPCION SALA'):0;return t.rows.map(r=>{const sd=sx(r[g('SKU DESCRIPCION')]),m=sd.match(/^\s*(\d+)\s*-\s*(.*)$/);return{cod:(sx(r[iS]).match(/^\s*([A-Z]?\d+)/i)||['',''])[1],sku:m?m[1]:'',d:m?m[2]:sd,c:'',st:N(r[g('STOCK')]),tr:N(r[g('TRANSITO')]),mn:N(r[g('MIN PRES')])}})}},
-  {cad:'SMU',n:'SMU',need:['CENTRO','SKU ANDINA','SUMA DE STOCK_SINTRANSITO'],map:(t,g)=>t.rows.map(r=>({cod:sx(r[g('CENTRO')]),sku:nz(r[g('SKU ANDINA')]),d:sx(r[g('DESMATERIAL')]),c:sx(r[g('CAT ANDINA')]),st:N(r[g('SUMA DE STOCK_SINTRANSITO')]),tr:N(r[g('SUMA DE STOCK_ENTRANSITO')]),mn:N(r[g('SUMA DE MINIMO_PRESENTACION')])}))},
-  {cad:'TOTTUS',n:'Tottus',need:['COD LOCALFISICO','SKU ANDINA','STOCK SALA'],map:(t,g)=>t.rows.map(r=>({cod:sx(r[g('COD LOCALFISICO')]),sku:nz(r[g('SKU ANDINA')]),d:sx(r[g('DESC SKU')]),c:sx(r[g('CATEGORIA ANDINA')]),st:N(r[g('STOCK SALA')]),tr:N(r[g('ON ORDER.')]),mn:N(r[g('MIN PRESENT')])}))}];
+  {cad:'WM',n:'Walmart',need:['NRO SALA WM','SKU ANDINA','STOCK','TRANSITOS'],map:(t,g)=>t.rows.map(r=>({sc:sx(r[g('ITEM NBR')]),cod:sx(r[g('NRO SALA WM')]),sku:nz(r[g('SKU ANDINA')]),d:sx(r[g('DESCRIPCION ANDINA')]),c:sx(r[g('SUBCATEGORIA')]),st:N(r[g('STOCK')]),tr:N(r[g('TRANSITOS')]),mn:null}))},
+  {cad:'CENCO',n:'Cencosud',need:['SKU DESCRIPCION','STOCK','INSTOCK'],map:(t,g)=>{const iS=g('DESCRIPCION SALA')>=0?g('DESCRIPCION SALA'):0;return t.rows.map(r=>{const sd=sx(r[g('SKU DESCRIPCION')]),m=sd.match(/^\s*(\d+)\s*-\s*(.*)$/);return{sc:sx(r[g('SKU CENCO')]),cod:(sx(r[iS]).match(/^\s*([A-Z]?\d+)/i)||['',''])[1],sku:m?m[1]:'',d:m?m[2]:sd,c:'',st:N(r[g('STOCK')]),tr:N(r[g('TRANSITO')]),mn:N(r[g('MIN PRES')])}})}},
+  {cad:'SMU',n:'SMU',need:['CENTRO','SKU ANDINA','SUMA DE STOCK_SINTRANSITO'],map:(t,g)=>t.rows.map(r=>({sc:sx(r[g('CODMATERIAL')]),cod:sx(r[g('CENTRO')]),sku:nz(r[g('SKU ANDINA')]),d:sx(r[g('DESMATERIAL')]),c:sx(r[g('CAT ANDINA')]),st:N(r[g('SUMA DE STOCK_SINTRANSITO')]),tr:N(r[g('SUMA DE STOCK_ENTRANSITO')]),mn:N(r[g('SUMA DE MINIMO_PRESENTACION')])}))},
+  {cad:'TOTTUS',n:'Tottus',need:['COD LOCALFISICO','SKU ANDINA','STOCK SALA'],map:(t,g)=>t.rows.map(r=>({sc:sx(r[g('COD SKU')]),cod:sx(r[g('COD LOCALFISICO')]),sku:nz(r[g('SKU ANDINA')]),d:sx(r[g('DESC SKU')]),c:sx(r[g('CATEGORIA ANDINA')]),st:N(r[g('STOCK SALA')]),tr:N(r[g('ON ORDER.')]),mn:N(r[g('MIN PRESENT')])}))}];
 function pCrudo(wb,base,mae){base=base||S.base;mae=mae||S.mae;const out=[];for(const f of CRUDOS){const t=hoja(wb,f.need);if(!t)continue;const g=k=>t.h.indexOf(H(k));const keys=new Set((base||[]).map(s=>s.k)),M=mae||{};let sinE=0;
     const rows=f.map(t,g).filter(x=>x.cod&&(x.sku||x.d)&&keys.has(f.cad+'|'+String(x.cod).replace(/\.0+$/,'').toUpperCase())).map(x=>{const m=M[x.sku];if(!m)sinE++;
-      return{k:f.cad+'|'+String(x.cod).replace(/\.0+$/,'').toUpperCase(),e:m?m.e:'',sku:x.sku,d:x.d||(m&&m.d)||'',c:(m&&m.c)||H(x.c)||'SIN CATEGORÍA',s:(m&&m.s)||'',st:x.st,tr:x.tr,mn:x.mn}});
+      return{k:f.cad+'|'+String(x.cod).replace(/\.0+$/,'').toUpperCase(),e:m?m.e:'',sc:x.sc||'',sku:x.sku,d:x.d||(m&&m.d)||'',c:(m&&m.c)||H(x.c)||'SIN CATEGORÍA',s:(m&&m.s)||'',st:x.st,tr:x.tr,mn:x.mn}});
     out.push({cad:f.cad,n:f.n,rows,sinE,salas:new Set(rows.map(r=>r.k)).size})}return out.length?out:null}
 const dISO=v=>{if(v instanceof Date)return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');const s=sx(v),m=s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})/);if(m)return(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');if(/^\d{5}$/.test(s)){const d=new Date(Date.UTC(1899,11,30)+(+s)*864e5);return d.toISOString().slice(0,10)}return ''};
 function pSAP(wb,base){base=base||S.base;const need=['SOLICITANTE','MATERIAL','FE.PREFER.ENTREGA'];let t=wb.SheetNames.includes('Data')?hoja(wb,need,'Data'):null;if(!t)for(const n of wb.SheetNames){const u=hoja(wb,need,n);if(u&&(!t||u.rows.length>t.rows.length))t=u}if(!t)return null;const g=k=>t.h.indexOf(H(k));
@@ -59,7 +59,8 @@ function pSAP(wb,base){base=base||S.base;const need=['SOLICITANTE','MATERIAL','F
     out.push({k,sku:nz(r[g('MATERIAL')]),ent,tr:/\d{5,}/.test(sx(iT>=0?r[iT]:'')),rej:sx(r[g('MOTIVO DE RECHAZO')]).replace(/^ADP:\s*/,''),todo:/TODO RECHAZ/.test(H(r[g('ESTADO GLOBAL RECHAZO')])),q:N(r[g('CANTIDAD DE PEDIDO')])})}
   return out}
 /* estado del pedido Andina para un quiebre */
-function pedidoDe(x){if(!S.sap)return null;const hoy=hoyISO(),ls=S.sap.filter(p=>p.k===x.k&&p.sku===x.sku);
+const sapOn=()=>!!(S.cfg&&S.cfg.sapOn);
+function pedidoDe(x){if(!sapOn())return null;if(!S.sap)return null;const hoy=hoyISO(),ls=S.sap.filter(p=>p.k===x.k&&p.sku===x.sku);
   const fut=ls.filter(p=>p.ent>=hoy&&!p.todo).sort((a,b)=>a.ent.localeCompare(b.ent));const fm=s=>s.slice(8,10)+'-'+s.slice(5,7);
   if(fut.length){const p=fut[0];return p.tr?{t:'tr',c:'t-grn',n:`🚚 Llega ${fm(p.ent)} · con transporte`}:{t:'pp',c:'t-blu',n:`🕓 Pedido ${fm(p.ent)} · sin transporte aún`}}
   const rj=ls.filter(p=>p.todo||p.rej).sort((a,b)=>b.ent.localeCompare(a.ent))[0];if(rj)return{t:'rj',c:'t-red',n:`⛔ Rechazado ${fm(rj.ent)}${rj.rej?': '+rj.rej:''}`};

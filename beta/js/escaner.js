@@ -2,7 +2,9 @@
 /* ---------- escáner ---------- */
 let stream=null,det=null,loop=null,zx=null,trk=null,torch=false,last='',lastT=0,pend='',pendT=0;
 function eanOk(c){c=String(c).replace(/\D/g,'');if(![8,12,13].includes(c.length))return false;const d=c.padStart(14,'0');let s=0;for(let i=0;i<13;i++)s+=(+d[i])*(i%2?1:3);return (10-s%10)%10===+d[13]}
-function registrar(code){const e=nz(code);if(!e||!cur)return null;const v=visita(cur.k);if(v.fin)return{ok:false,cerrada:true,r:null};const r=stockDe(cur.k).find(x=>x.e===e);
+const scN=x=>String(x??'').replace(/\.0+$/,'').replace(/^0+/,'');
+function registrar(code){let e=nz(code);if(!e||!cur)return null;const v=visita(cur.k);if(v.fin)return{ok:false,cerrada:true,r:null};let r=stockDe(cur.k).find(x=>x.e===e);
+  if(!r){const c=scN(code);if(c.length>=4){const r2=stockDe(cur.k).find(x=>x.e&&x.sc&&scN(x.sc)===c);if(r2){r=r2;e=r2.e}}}
   if(r){if(v.scan[e]){bip('dup');return{ok:true,dup:hora(v.scan[e]),r}}v.scan[e]=Date.now();guardar('visits');bip('ok');return{ok:true,r}}
   bip('bad');const otra=(S.stock||[]).find(x=>x.e===e);return{ok:false,r:otra}}
 function onCode(c){const now=Date.now();if(c===last&&now-lastT<2500)return;last=c;lastT=now;const x=registrar(c);if(!x)return;
@@ -16,7 +18,7 @@ async function abrirScan(){$('#scanv').classList.add('on');$('#toast').textConte
   const cons={video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}};
   try{if('BarcodeDetector' in window){det=det||new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});stream=await navigator.mediaDevices.getUserMedia(cons);const v=$('#vid');v.srcObject=stream;await v.play();extras(stream.getVideoTracks()[0]);
       const tick=async()=>{if(!stream)return;try{const cs=await det.detect(v);if(cs.length){const c=cs[0].rawValue;if(eanOk(c))onCode(c);else{const n=Date.now();if(c===pend&&n-pendT<1500){pend='';onCode(c)}else{pend=c;pendT=n}}}}catch(e){}loop=setTimeout(tick,100)};tick()}
-    else{$('#toast').textContent='Cargando lector…';const Z=await zxing();const hints=new Map();hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E,Z.BarcodeFormat.CODE_128]);
+    else{$('#toast').textContent='Cargando lector…';const Z=await zxing();const hints=new Map();hints.set(Z.DecodeHintType.TRY_HARDER,true);hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E,Z.BarcodeFormat.CODE_128]);
       zx=new Z.BrowserMultiFormatReader(hints);$('#toast').textContent='Apunta al código de barras';await zx.decodeFromConstraints(cons,$('#vid'),res=>{if(res)onCode(res.getText())});try{extras($('#vid').srcObject.getVideoTracks()[0])}catch(e){}}}
   catch(e){$('#toast').textContent='No se pudo abrir la cámara. Revisa el permiso o usa la búsqueda.'}}
 function cerrarScan(){clearTimeout(loop);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(zx){try{zx.reset()}catch(e){}zx=null}trk=null;$('#scanv').classList.remove('on');render(true)}
