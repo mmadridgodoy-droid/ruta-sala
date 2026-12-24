@@ -44,6 +44,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(d.fixsave||d.fixdel){const x=(S.promo||[]).find(o=>o.id===(d.fixsave||d.fixdel));if(x){S.promoFix=S.promoFix||{};if(d.fixdel)delete S.promoFix[fixKey(x)];else{let val=($('#fixIn').value||'').trim();if(/^\d[\d.]*$/.test(val)){const mq=String(x.pr).match(/^\s*(\d+)\s*x/i);val=(mq?mq[1]+'x ':'')+'$'+Number(val.replace(/\./g,'')).toLocaleString('es-CL')}if(val&&val!==x.pr)S.promoFix[fixKey(x)]=val;else delete S.promoFix[fixKey(x)]}await guardar('promoFix')}editFix=null;render(true);return}
   if(t.id==='btnExD'){bajarExhDia();return}
   if(t.id==='btnV2'){bajarVista2();return}
+  if(t.id==='btnImg2'){t.disabled=true;try{await imagenVista2()}finally{t.disabled=false}return}
   if(t.id==='btnNoLee'){cerrarScan();setTimeout(()=>{const q=$('#q2');if(q){q.setAttribute('inputmode','numeric');q.value='';q.focus();q.scrollIntoView({block:'center'})}},120);return}
   if(d.sapon){S.cfg=S.cfg||{};S.cfg.sapOn=!S.cfg.sapOn;guardar('cfg');render(true);return}
   if(d.foto){fotoDest={tipo:d.foto,id:d.id};const fi=$('#fotoIn');if(d.gal)fi.removeAttribute('capture');else fi.setAttribute('capture','environment');fi.click();return}

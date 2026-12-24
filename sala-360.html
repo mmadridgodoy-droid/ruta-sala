@@ -108,7 +108,7 @@ table.vt{width:100%;border-collapse:collapse;font-size:13px}table.vt th{font-siz
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.8 · 23-12-2026</span></div></header>
+<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.4.9 · 23-12-2026</span></div></header>
 <main id="main"></main>
 <nav class="nav" id="nav"><div class="in">
   <button class="tab on" data-v="hoy">🏠<span>Hoy</span></button>
@@ -387,7 +387,7 @@ function p2(v,p){const all=p.all,gs=[...new Set(all.map(r=>gLab(gStock(r))))].so
    <div id="r2"></div></div>
    <div class="card"><select id="cat2" aria-label="Categoría" style="margin-bottom:8px"><option value="">Todas las categorías (${all.length})</option>${gs.map(c=>`<option${c===f2.cat?' selected':''}>${esc(c)}</option>`).join('')}</select>
    <div class="chips"><button class="chip${f2.vista==='pend'?' on':''}" data-f2="pend">Por revisar ${l0.length-nE}</button><button class="chip${f2.vista==='enc'?' on':''}" data-f2="enc">Encontrados ${nE}</button><button class="chip${f2.vista==='todos'?' on':''}" data-f2="todos">Todos ${l0.length}</button>${nNC?`<button class="chip${f2.vista==='nc'?' on':''}" data-f2="nc">⚠ No cuadra ${nNC}</button>`:''}</div>
-   <button class="btn blk" id="btnV2" style="margin:4px 0 8px">⬇ Bajar esta lista (${esc(f2.cat||'todas las categorías')} · ${({pend:'faltantes',enc:'encontrados',nc:'no cuadra',todos:'todos'})[f2.vista]||''})</button><div class="msg" id="msgV2"></div>
+   <div class="row" style="flex-wrap:nowrap;margin:4px 0 8px"><button class="btn" id="btnImg2" style="flex:0 0 auto">📸 Imagen</button><button class="btn" id="btnV2" style="flex:1">⬇ Bajar esta lista (${esc(f2.cat||'todas las categorías')} · ${({pend:'faltantes',enc:'encontrados',nc:'no cuadra',todos:'todos'})[f2.vista]||''})</button></div><div class="msg" id="msgV2"></div>
    ${f2.vista!=='enc'&&f2.vista!=='nc'?'<p class="mut" style="margin:0 0 6px">Toca una categoría para abrirla. Arriba van los quiebres y los de menor stock.</p>':''}
    ${lista}
    <div class="row" style="margin-top:14px"><button class="btn red" data-act="scan" style="flex:1">📷 Seguir escaneando</button><button class="btn" data-act="dlNF" style="flex:1">⬇ No encontrados</button></div><div class="msg" id="msg2"></div></div>`}
@@ -520,6 +520,26 @@ function bajarExhDia(){const L=visitasHoyExh(),m=document.getElementById('msgExD
 const obs2=(r,v)=>v.scan[r.e]?(r.st>0?'OK':'Encontrado pero sistema dice stock '+f1(r.st||0)):(r.st>0?'Con stock y NO encontrado':'Sin stock (quiebre)');
 function lista2(v,p){const l0=p.all.filter(r=>!f2.cat||gLab(gStock(r))===f2.cat);
   return f2.vista==='enc'?l0.filter(r=>v.scan[r.e]):f2.vista==='nc'?l0.filter(r=>v.scan[r.e]&&!(r.st>0)):f2.vista==='todos'?l0:l0.filter(r=>!v.scan[r.e])}
+/* Imagen de la lista de góndola (para WhatsApp): dibuja la lista filtrada completa en una sola imagen */
+async function imagenVista2(){const v=visita(cur.k),p=puntaje(cur),m=document.getElementById('msgV2'),L=lista2(v,p);
+  if(!L.length){if(m){m.className='msg';m.textContent='No hay productos en esta vista.'}return}
+  const nomV={pend:'Faltantes',enc:'Encontrados',nc:'No cuadra',todos:'Todos'}[f2.vista]||'';
+  const rows=L.slice().sort((a,b)=>String(gLab(gStock(a))).localeCompare(String(gLab(gStock(b))))||(a.st??0)-(b.st??0)).slice(0,300);
+  const W=1080,P=40,RH=92,HH=230,H=HH+rows.length*RH+90,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  x.fillStyle='#F3F5F8';x.fillRect(0,0,W,H);x.fillStyle='#0E1B2E';x.fillRect(0,0,W,HH-40);
+  x.fillStyle='#E4002B';x.fillRect(P,36,72,72);x.fillStyle='#fff';x.font='900 30px Arial';x.textAlign='center';x.fillText('360',P+36,83);x.textAlign='left';
+  x.font='800 40px Arial';x.fillText(String(cur.n||'').slice(0,34),P+96,72);x.font='400 26px Arial';x.fillStyle='rgba(255,255,255,.8)';x.fillText(`${cur.cadn||''} · ${(d=>new Date(d).toLocaleDateString('es-CL'))(hoyISO())} · ${f2.cat||'Todas las categorías'} · ${nomV} (${L.length})`.slice(0,70),P+96,110);
+  x.fillStyle='#0E1B2E';x.font='700 24px Arial';x.fillText('PRODUCTO',P,HH-6);x.textAlign='right';x.fillText('STOCK',W-P-150,HH-6);x.fillText('TRÁNSITO',W-P,HH-6);x.textAlign='left';
+  const fit=(t,w)=>{t=String(t||'');while(t.length>3&&x.measureText(t).width>w)t=t.slice(0,-2);return t};
+  rows.forEach((r,i)=>{const y=HH+i*RH,sc=v.scan[r.e];x.fillStyle=i%2?'#fff':'#F9FAFC';x.fillRect(P-16,y+8,W-2*P+32,RH-8);
+    x.fillStyle=sc?'#169B62':!(r.st>0)?'#E4002B':'#C98A00';x.fillRect(P-16,y+8,8,RH-8);
+    x.fillStyle='#16202E';x.font='700 30px Arial';x.fillText(fit(r.d,W-2*P-300),P+6,y+46);
+    x.fillStyle='#66748A';x.font='400 22px Arial';x.fillText(fit(`${gLab(gStock(r))} · EAN ${r.e||'—'} · ${obs2(r,v)}`,W-2*P-300),P+6,y+80);
+    x.textAlign='right';x.font='800 34px Arial';x.fillStyle=(r.st??0)<=0?'#E4002B':'#16202E';x.fillText(String(r.st??0),W-P-150,y+58);x.fillStyle='#16202E';x.fillText(String(r.tr||0),W-P,y+58);x.textAlign='left'});
+  x.fillStyle='#66748A';x.font='400 22px Arial';x.fillText(`Sala 360 · ${new Date().toLocaleString('es-CL')}${L.length>rows.length?` · se muestran ${rows.length} de ${L.length}`:''}`,P,H-36);
+  const blob=await new Promise(res=>cv.toBlob(res,'image/png')),nombre=`Gondola_${cur.cod}_${nomV.replace(/ /g,'_')}_${hoyISO()}.png`,file=new File([blob],nombre,{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});if(m){m.className='msg';m.textContent='✓ Imagen lista para compartir.'}return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();if(m){m.className='msg';m.textContent='✓ Imagen descargada: '+nombre}}
 function bajarVista2(){const v=visita(cur.k),p=puntaje(cur),m=document.getElementById('msgV2'),L=lista2(v,p);
   if(!L.length){if(m){m.className='msg';m.textContent='No hay productos en esta vista.'}return}
   const nomV={pend:'Faltantes',enc:'Encontrados',nc:'No cuadra',todos:'Todos'}[f2.vista]||'';
@@ -574,6 +594,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(d.fixsave||d.fixdel){const x=(S.promo||[]).find(o=>o.id===(d.fixsave||d.fixdel));if(x){S.promoFix=S.promoFix||{};if(d.fixdel)delete S.promoFix[fixKey(x)];else{let val=($('#fixIn').value||'').trim();if(/^\d[\d.]*$/.test(val)){const mq=String(x.pr).match(/^\s*(\d+)\s*x/i);val=(mq?mq[1]+'x ':'')+'$'+Number(val.replace(/\./g,'')).toLocaleString('es-CL')}if(val&&val!==x.pr)S.promoFix[fixKey(x)]=val;else delete S.promoFix[fixKey(x)]}await guardar('promoFix')}editFix=null;render(true);return}
   if(t.id==='btnExD'){bajarExhDia();return}
   if(t.id==='btnV2'){bajarVista2();return}
+  if(t.id==='btnImg2'){t.disabled=true;try{await imagenVista2()}finally{t.disabled=false}return}
   if(t.id==='btnNoLee'){cerrarScan();setTimeout(()=>{const q=$('#q2');if(q){q.setAttribute('inputmode','numeric');q.value='';q.focus();q.scrollIntoView({block:'center'})}},120);return}
   if(d.sapon){S.cfg=S.cfg||{};S.cfg.sapOn=!S.cfg.sapOn;guardar('cfg');render(true);return}
   if(d.foto){fotoDest={tipo:d.foto,id:d.id};const fi=$('#fotoIn');if(d.gal)fi.removeAttribute('capture');else fi.setAttribute('capture','environment');fi.click();return}
