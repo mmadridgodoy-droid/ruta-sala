@@ -5,6 +5,11 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches(
 document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-sala],[data-go],[data-hist]');if(!t)return;const d=t.dataset;
   if(d.v){view=d.v;if(d.v==='hist')histSel=null;render();return}
   if(d.go){view=d.go;render();return}
+  if(d.vmes){fv.mes=d.vmes;render();return}
+  if(d.vcat!==undefined){fv.cat=d.vcat;render(true);return}
+  if(d.vcero){fv.cero=!fv.cero;render(true);return}
+  if(t.id==='btnVX'){bajarVenta();return}
+  if(t.id==='btnVI'){t.disabled=true;try{await imagenVenta()}finally{t.disabled=false}return}
   if(d.sala){cur=(S.base||[]).find(s=>s.k===d.sala);paso=1;f1q='todos';f3='';f2={cat:'',vista:'pend'};f4={g:'',sub:''};openG=new Set();view='visita';render();return}
   if(d.paso){paso=+d.paso;render();return}
   if(d.f1){f1q=d.f1;render(true);return}
@@ -60,7 +65,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   else if(t.id==='btnBorrar'){if(!t.dataset.ok){t.dataset.ok='1';t.textContent='⚠ Toca de nuevo para confirmar';t.style.background='var(--red)';t.style.color='#fff';setTimeout(()=>{if(t.isConnected){delete t.dataset.ok;t.textContent='🗑 Borrar visita de esta sala';t.style.background='';t.style.color='var(--red)'}},4000);return}
     try{await DB.delVisit(v.id)}catch(x){}ALLV=ALLV.filter(x=>x.id!==v.id);delete V[cur.k];cur=null;paso=1;view='hoy';render()}
 });
-document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;const v=cur&&visita(cur.k);if(v&&v.fin&&(d.qm||d.exm||d.cmpe||d.qsel||d.qf||d.nssi||d.acf||t.id==='fotoIn'||t.id==='band')){render(true);return}
+document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;if(t.id==='selVS'){fv.sala=t.value;render();return}const v=cur&&visita(cur.k);if(v&&v.fin&&(d.qm||d.exm||d.cmpe||d.qsel||d.qf||d.nssi||d.acf||t.id==='fotoIn'||t.id==='band')){render(true);return}
   if(t.id==='supSel'){S.cfg.sup=t.value;guardar('cfg');render()}
   else if(t.id==='cat2'){f2.cat=t.value;if(t.value)openG.add(t.value);render(true)}
   else if(t.id==='f4g'){f4={g:t.value.replace(/ \(\d+\)$/,''),sub:''};render(true)}

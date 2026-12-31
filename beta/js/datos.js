@@ -87,6 +87,9 @@ async function cargarDia(files){const m=$('#msgD'),res=[],err=[];m.className='ms
   const T={},nuevos={},I=Object.assign({},S.stockI||{}),B=()=>T.base||S.base,M=()=>T.mae||S.mae;
   for(const f of arr){m.textContent=`Leyendo ${f.name}…`;await new Promise(r=>setTimeout(r,30));
     try{const wb=await leer(f),fISO=fechaArch(f.name,f.lastModified);let x;
+      if((x=pVenta(wb,T.base||S.base))){const ms=Object.keys(x.meses).sort();if(!ms.length)throw 'No encontré venta de tus salas en el archivo (revisa la Base de salas).';S.venta=S.venta||{};for(const mm of ms)S.venta[mm]={...x.meses[mm],f:f.name};Object.keys(S.venta).sort().reverse().slice(3).forEach(k=>delete S.venta[k]);await guardar('venta');
+        ms.forEach(mm=>{const M=x.meses[mm],ns=new Set(Object.keys(M.v).map(k=>k.split('\t')[0])).size;res.push(`📈 Venta ${mesNom(mm)}: ${ns} salas · ${Object.keys(M.p).length} productos · del ${dCL(M.ini)} al ${dCL(M.fin)}`)});if(x.sin.length)res.push(`⚠ ${x.sin.length} salas de la venta no están en tu base: ${x.sin.slice(0,4).join(', ')}`);continue}
+
       if((x=pMaestro(wb))&&!hoja(wb,['STOCK'])){T.mae=x;res.push(`📚 Maestro: ${Object.keys(x).length} productos`);continue}
       if(hoja(wb,['NUMERO DE LOCAL','NOMBRE LOCAL','CADENA','SUPERVISOR'])){T.base=pBase(wb);res.push(`🏬 Base: ${T.base.length} salas`);continue}
       if((x=pSAP(wb,B()))){if(T.sapI&&T.sapI.lm>f.lastModified){res.push(`↩ SAP de ${f.name}: ignorado, hay uno más nuevo`);continue}T.sap=x;T.sapF=f.name;T.sapI={f:f.name,fISO,lm:f.lastModified,n:x.length};res.push(`🚚 SAP: ${x.length} líneas · datos del ${fmtDM(fISO)}`);continue}
