@@ -108,7 +108,7 @@ table.vt{width:100%;border-collapse:collapse;font-size:13px}table.vt th{font-siz
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.6.0 · 31-12-2026</span></div></header>
+<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.6.1 · 31-12-2026</span></div></header>
 <main id="main"></main>
 <nav class="nav" id="nav"><div class="in">
   <button class="tab on" data-v="hoy">🏠<span>Hoy</span></button>
@@ -507,6 +507,7 @@ function comprimir(file){return new Promise((ok,ko)=>{const im=new Image(),u=URL
 let fv={mes:'',sala:'',cat:'',cero:false};
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const mesNom=m=>MESES[+m.slice(5,7)-1]+' '+m.slice(0,4);
+const mesOk=m=>{const M=(S.venta||{})[m];if(!M)return false;const d=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();return +M.fin.slice(8,10)>=d};
 const dCL=f=>f?f.slice(8,10)+'-'+f.slice(5,7):'';
 const fISOv=v=>{if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
   if(typeof v==='number'&&v>30000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
@@ -550,8 +551,8 @@ function vVenta(){const VT=S.venta||{},ms=Object.keys(VT).sort().reverse();
     return `<div class="it ${z?'qb':'pend'}"><div>${tag}<b><span class="mut" style="font-weight:700">${fv.cero?'':i+1+'. '}</span>${esc(r.d)}</b><div class="m">${esc(r.c)}${r.s&&r.s!==r.c?' · '+esc(r.s):''} · ${esc(r.fa)} · EAN ${esc(r.e)}</div></div>
      <div class="num"><div class="sv"><span>Venta</span><b style="${z?'color:var(--red)':''}">${$M(r.v)}</b></div><div class="sv"><span>% categ.</span><b>${(Math.round(r.pc*1000)/10).toLocaleString('es-CL')}%</b></div>${sala?`<div class="sv"><span>Stock</span><b>${r.st==null?'—':f1(r.st)}</b></div>`:`<div class="sv"><span>Salas</span><b>${r.n-r.n0}/${r.n}</b></div>`}</div></div>`};
   return `<div class="card"><p class="eyebrow">Venta del mes · sell out</p><h2>📈 ${esc(mesNom(fv.mes))}</h2>
-    <div class="chips">${ms.map(m=>`<button class="chip${m===fv.mes?' on':''}" data-vmes="${m}">${m===hoyISO().slice(0,7)?'Mes en curso':'Cierre'} · ${esc(mesNom(m))}</button>`).join('')}</div>
-    <p class="mut" style="margin:6px 0 10px">Del ${dCL(M.ini)} al ${dCL(M.fin)}${enC?' · se actualiza con cada carga':' · mes cerrado'}</p>
+    <div class="chips">${ms.map(m=>`<button class="chip${m===fv.mes?' on':''}" data-vmes="${m}">${m===hoyISO().slice(0,7)?'Mes en curso':mesOk(m)?'Cierre':'Mes anterior (incompleto)'} · ${esc(mesNom(m))}</button>`).join('')}</div>
+    <p class="mut" style="margin:6px 0 10px">Del ${dCL(M.ini)} al ${dCL(M.fin)}${enC?' · se actualiza con cada carga':mesOk(fv.mes)?' · mes cerrado':' · ⚠ faltan días: carga el archivo con el mes completo y se reemplaza'}</p>
     <select id="selVS" aria-label="Sala" style="margin-bottom:10px"><option value="">🌎 Toda mi zona (${R.salas.length} salas)</option>${salasO.map(s=>`<option value="${esc(s.k)}"${s.k===fv.sala?' selected':''}>${esc(s.n)} · ${esc(s.cadn)}</option>`).join('')}</select>
     <div class="kpis"><div class="kpi"><b>${$MM(R.tot)}</b><span>venta ${fv.cat?esc(catLab(fv.cat).toLowerCase()):'total'}</span></div><div class="kpi"><b>${R.nP}</b><span>productos</span></div><div class="kpi"><b style="color:var(--red)">${R.n0}</b><span>${sala?'con venta cero':'con venta cero en alguna sala'}</span></div></div></div>
    <div class="card"><div class="chips"><button class="chip${!fv.cat?' on':''}" data-vcat="">Todas</button>${R.cats.map(c=>`<button class="chip${c===fv.cat?' on':''}" data-vcat="${esc(c)}">${esc(catLab(c))} · ${$MM(R.catT[c])}</button>`).join('')}</div>
