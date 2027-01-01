@@ -9,7 +9,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   if(d.vcat!==undefined){fv.cat=d.vcat;render(true);return}
   if(d.vcero){fv.cero=!fv.cero;render(true);return}
   if(t.id==='btnVX'){bajarVenta();return}
-  if(t.id==='btnVI'){t.disabled=true;try{await imagenVenta()}finally{t.disabled=false}return}
+  if(t.id==='btnVI'||t.id==='btnVT'){t.disabled=true;try{await imagenVenta(t.id==='btnVT')}finally{t.disabled=false}return}
   if(d.sala){cur=(S.base||[]).find(s=>s.k===d.sala);paso=1;f1q='todos';f3='';f2={cat:'',vista:'pend'};f4={g:'',sub:''};openG=new Set();view='visita';render();return}
   if(d.paso){paso=+d.paso;render();return}
   if(d.f1){f1q=d.f1;render(true);return}

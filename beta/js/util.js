@@ -13,7 +13,7 @@ const BANDMAP={'WALMART':'LIDER','ACUENTA':'ACUENTA','JUMBO':'JUMBO','STA.ISABEL
 const CADNOM={WM:'Walmart',CENCO:'Cencosud',TOTTUS:'Tottus',SMU:'SMU'};
 
 /* ---------- almacenamiento (IndexedDB v2 con historial) ---------- */
-const APP_VER='Beta 2.4.1 · 31-12-2026';
+const APP_VER='Beta 2.4.2 · 31-12-2026';
 const KV_KEYS=['base','stock','exh','promo','cfg','stockF','mae','sap','sapF','sapI','stockI','promoFix','enviadas','venta'];
 const DB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((ok,ko)=>{try{const q=indexedDB.open('sala360b',1);
     q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('visits')){const v=d.createObjectStore('visits',{keyPath:'id'});v.createIndex('k','k');v.createIndex('fecha','fecha')}};
