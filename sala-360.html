@@ -108,7 +108,7 @@ table.vt{width:100%;border-collapse:collapse;font-size:13px}table.vt th{font-siz
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.6.2 · 31-12-2026</span></div></header>
+<header class="top"><div class="brand"><div class="logo">360</div><div><b>Sala 360</b><small id="hsub">Revisión de sala</small></div><span class="ver">v1.6.3 · 02-01-2027</span></div></header>
 <main id="main"></main>
 <nav class="nav" id="nav"><div class="in">
   <button class="tab on" data-v="hoy">🏠<span>Hoy</span></button>
@@ -163,7 +163,7 @@ function hoja(wb,need,name,any){for(const n of name?[name]:wb.SheetNames){const 
   for(let i=0;i<a0.length;i++){const h=a0[i].map(H).map(x=>/^STOCK EN SALA/.test(x)?H('SUMA DE STOCK_SINTRANSITO'):/^EN TRANSITO/.test(x)?H('SUMA DE STOCK_ENTRANSITO'):x);if(need.every(k=>h.includes(H(k)))&&(!any||any.some(k=>h.includes(H(k))))){const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true,range:rg});return{h,rows:a.slice(i+1),n}}}}return null}
 function pBase(wb){const t=hoja(wb,['NUMERO DE LOCAL','NOMBRE LOCAL','CADENA','SUPERVISOR']);if(!t)throw 'La base de salas necesita las columnas número de local, NOMBRE LOCAL, CADENA y SUPERVISOR.';
   const g=k=>t.h.indexOf(H(k)),out=[];for(const r of t.rows){const cod=String(r[g('NUMERO DE LOCAL')]??'').trim().toUpperCase(),cadn=String(r[g('CADENA')]??'').trim();if(!cod||!CADMAP[cadn])continue;
-    out.push({k:CADMAP[cadn]+'|'+cod,cad:CADMAP[cadn],cod,cadn:({'RENDIC HNOS. S.A.':'UNIMARC','STA.ISABEL':'SANTA ISABEL'})[cadn]||cadn,band:BANDMAP[cadn]||'',n:String(r[g('NOMBRE LOCAL')]??'').trim().replace(/\s+/g,' '),sup:String(r[g('SUPERVISOR')]??'').trim(),c1:g('N° DE CLIENTE C1')>=0?String(r[g('N° DE CLIENTE C1')]??'').trim():'',jefe:g('JEFE DE SALA')>=0?String(r[g('JEFE DE SALA')]??'').trim():'',suc:g('SUCURSAL')>=0?String(r[g('SUCURSAL')]??'').trim():'',dir:g('DIRECCIÓN')>=0?String(r[g('DIRECCIÓN')]??'').trim():''});}
+    out.push({k:CADMAP[cadn]+'|'+cod,cad:CADMAP[cadn],cod,cadn:({'RENDIC HNOS. S.A.':'UNIMARC','STA.ISABEL':'SANTA ISABEL'})[cadn]||cadn,band:BANDMAP[cadn]||'',n:String(r[g('NOMBRE LOCAL')]??'').trim().replace(/\s+/g,' '),sup:String(r[g('SUPERVISOR')]??'').trim(),c1:g('N° DE CLIENTE C1')>=0?String(r[g('N° DE CLIENTE C1')]??'').trim():'',c1n:g('NUEVO CODIGO')>=0?String(r[g('NUEVO CODIGO')]??'').trim():'',jefe:g('JEFE DE SALA')>=0?String(r[g('JEFE DE SALA')]??'').trim():'',suc:g('SUCURSAL')>=0?String(r[g('SUCURSAL')]??'').trim():'',dir:g('DIRECCIÓN')>=0?String(r[g('DIRECCIÓN')]??'').trim():''});}
   if(!out.length)throw 'No encontré salas en la base.';return out}
 function pStock(wb){const out=[];const map={WM:'WM',CENCO:'CENCO',TOTTUS:'TOTTUS',SMU:'SMU'};
   for(const n of wb.SheetNames){const cad=map[H(n)];if(!cad)continue;const t=hoja(wb,['EAN','STOCK'],n);if(!t)continue;
@@ -210,7 +210,7 @@ function pCrudo(wb){const out=[];for(const f of CRUDOS){const t=hoja(wb,f.need);
     out.push({cad:f.cad,n:f.n,rows,sinE,salas:new Set(rows.map(r=>r.k)).size})}return out.length?out:null}
 const dISO=v=>{if(v instanceof Date)return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');const s=sx(v),m=s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})/);if(m)return(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');if(/^\d{5}$/.test(s)){const d=new Date(Date.UTC(1899,11,30)+(+s)*864e5);return d.toISOString().slice(0,10)}return ''};
 function pSAP(wb){const need=['SOLICITANTE','MATERIAL','FE.PREFER.ENTREGA'];let t=wb.SheetNames.includes('Data')?hoja(wb,need,'Data'):null;if(!t)for(const n of wb.SheetNames){const u=hoja(wb,need,n);if(u&&(!t||u.rows.length>t.rows.length))t=u}if(!t)return null;const g=k=>t.h.indexOf(H(k));
-  const c1=new Map((S.base||[]).filter(s=>s.c1).map(s=>[nz(s.c1),s.k]));if(!c1.size)throw 'Para leer el SAP vuelve a cargar primero la Base de salas (se agregó el N° de cliente).';
+  const c1=new Map((S.base||[]).flatMap(s=>[s.c1,s.c1n].filter(Boolean).map(c=>[nz(c),s.k])));if(!c1.size)throw 'Para leer el SAP vuelve a cargar primero la Base de salas (se agregó el N° de cliente).';
   const iT=t.h.findIndex(h=>/^N.? DE TRANSPORTE$/.test(h)),out=[];
   for(const r of t.rows){const k=c1.get(nz(r[g('SOLICITANTE')]));if(!k)continue;const ent=dISO(r[g('FE.PREFER.ENTREGA')]);if(!ent)continue;
     out.push({k,sku:nz(r[g('MATERIAL')]),ent,tr:/\d{5,}/.test(sx(iT>=0?r[iT]:'')),rej:sx(r[g('MOTIVO DE RECHAZO')]).replace(/^ADP:\s*/,''),todo:/TODO RECHAZ/.test(H(r[g('ESTADO GLOBAL RECHAZO')])),q:N(r[g('CANTIDAD DE PEDIDO')])})}
@@ -519,7 +519,7 @@ const catLab=c=>c.replace(/^ANDINA · /,'');
 function pVenta(wb,base){const t=hoja(wb,['FECHA','CODIGO DE SALA','CODIGO DE PRODUCTO','SUMA - VENTA ($)']);if(!t)return null;
   if(!base)throw 'Carga primero la Base de salas.';
   const g=k=>t.h.indexOf(H(k)),iF=g('FECHA'),iS=g('CODIGO DE SALA'),iN=g('NOMBRE TIENDA'),iFa=g('FABRICANTE'),iC=g('CATEGORIA'),iSu=g('SUB CATEGORIA'),iP=g('CODIGO DE PRODUCTO'),iD=g('NOMBRE PRODUCTO'),iV=g('SUMA - VENTA ($)');
-  const c1=new Map(base.filter(s=>s.c1).map(s=>[eK(s.c1),s.k])),meses={},sin=new Set();
+  const c1=new Map(base.flatMap(s=>[s.c1,s.c1n].filter(Boolean).map(c=>[eK(c),s.k]))),meses={},sin=new Set();
   for(const r of t.rows){const f=fISOv(r[iF]);if(!f)continue;const sc=eK(r[iS]),k=c1.get(sc);if(!k){if(sc)sin.add(String(r[iN]??sc).trim());continue}
     const e=eK(r[iP]);if(!e)continue;const m=f.slice(0,7),M=meses[m]||(meses[m]={ini:f,fin:f,p:{},v:{}});if(f<M.ini)M.ini=f;if(f>M.fin)M.fin=f;
     if(!M.p[e])M.p[e]=[String(r[iD]??'').trim(),String(r[iC]??'').trim().toUpperCase()||'SIN CATEGORÍA',String(r[iSu]??'').trim(),String(r[iFa]??'').trim()];

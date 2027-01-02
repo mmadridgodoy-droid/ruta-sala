@@ -14,7 +14,7 @@ const catLab=c=>c.replace(/^ANDINA · /,'');
 function pVenta(wb,base){const t=hoja(wb,['FECHA','CODIGO DE SALA','CODIGO DE PRODUCTO','SUMA - VENTA ($)']);if(!t)return null;
   if(!base)throw 'Carga primero la Base de salas.';
   const g=k=>t.h.indexOf(H(k)),iF=g('FECHA'),iS=g('CODIGO DE SALA'),iN=g('NOMBRE TIENDA'),iFa=g('FABRICANTE'),iC=g('CATEGORIA'),iSu=g('SUB CATEGORIA'),iP=g('CODIGO DE PRODUCTO'),iD=g('NOMBRE PRODUCTO'),iV=g('SUMA - VENTA ($)');
-  const c1=new Map(base.filter(s=>s.c1).map(s=>[eK(s.c1),s.k])),meses={},sin=new Set();
+  const c1=new Map(base.flatMap(s=>[s.c1,s.c1n].filter(Boolean).map(c=>[eK(c),s.k]))),meses={},sin=new Set();
   for(const r of t.rows){const f=fISOv(r[iF]);if(!f)continue;const sc=eK(r[iS]),k=c1.get(sc);if(!k){if(sc)sin.add(String(r[iN]??sc).trim());continue}
     const e=eK(r[iP]);if(!e)continue;const m=f.slice(0,7),M=meses[m]||(meses[m]={ini:f,fin:f,p:{},v:{}});if(f<M.ini)M.ini=f;if(f>M.fin)M.fin=f;
     if(!M.p[e])M.p[e]=[String(r[iD]??'').trim(),String(r[iC]??'').trim().toUpperCase()||'SIN CATEGORÍA',String(r[iSu]??'').trim(),String(r[iFa]??'').trim()];
